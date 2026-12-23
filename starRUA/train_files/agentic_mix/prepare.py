@@ -57,7 +57,7 @@ def observation(path, archive=None):
     if archive is None:
         data = Path(path).read_bytes()
     else:
-        from starVLA.dataloader.agentic_dataset.cached_rollout import read_observation_bytes
+        from starRUA.data.cached_rollout import read_observation_bytes
 
         data = read_observation_bytes(path, archive)
     with Image.open(io.BytesIO(data)) as image:
@@ -211,7 +211,7 @@ def prepare(args):
 
 def verify_examples(root, model, sources=SOURCES, chat_template=None):
     from transformers import AutoProcessor
-    from starVLA.dataloader.agentic_dataset.cached_rollout import VerlRolloutDataset, read_observation_bytes
+    from starRUA.data.cached_rollout import VerlRolloutDataset, read_observation_bytes
     from types import SimpleNamespace
 
     torch.set_num_threads(2)

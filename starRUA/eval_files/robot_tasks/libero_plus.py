@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from examples.simBenchmarks.LIBERO.eval_files.libero_env import camera_views, initial_states
+from benchmarks.LIBERO.eval_files.libero_env import camera_views, initial_states
 
 
 _CATEGORY_NAMES = {

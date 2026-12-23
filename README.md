@@ -1,468 +1,323 @@
-<p align="center">
-<img src="assets/logo.svg" alt="StarVLA Logo" width="10%">
-</p>
-<h1 align="center">StarVLA: A Lego-like Codebase for Vision-Language-Action Model Developing</h1>
+# StarRUA: A Minimal, Scalable SFT Baseline for Open-Source Robot-Use Agents
 
-<p align="center">An open-source research platform for integrating and exploring cutting-edge technologies for generalist robots.</p>
+StarRUA is a minimal, scalable supervised fine-tuning (SFT) codebase for multi-turn robot control (originally spun out from [StarVLA](https://github.com/starVLA/starVLA)). Given a task, current camera views and feedback from earlier actions, a vision-language model learns to explain its next move and generate a command the robot can execute.
+
+<a name="training-and-evaluation-workflow"></a>
+
+## 1. From Toy Quick Start to RUA Scaling
 
 <p align="center">
-<a href="https://starvla.github.io/"><img src="https://img.shields.io/badge/Project%20Page-starvla.github.io-blue?style=for-the-badge&logo=github" alt="Project Page"></a>
-<a href="https://huggingface.co/StarVLA"><img src="https://img.shields.io/badge/HuggingFace-Model%20%26%20Data-orange?style=for-the-badge&logo=huggingface" alt="Model & Data on Hugging Face"></a>
-<a href="https://arxiv.org/abs/2604.05014"><img src="https://img.shields.io/badge/arXiv-2604.05014-red?style=for-the-badge&logo=arxiv" alt="Technical Report"></a>
-<a href="https://github.com/starVLA/starVLA/issues/64#issuecomment-3715403845"><img src="https://img.shields.io/badge/WeChat-Join%20Discussion%20Group-brightgreen?style=for-the-badge&logo=wechat" alt="WeChat"></a>
+  <img src="assets/starrua-workflow.gif" alt="StarRUA Overview: Teach an open-source VLM to control a robot arm, toy LIBERO quick start in 5 GPU-hours, multi-axis evaluation &amp; 5-way zero-shot extrapolation, and RUA data scaling from 4.1K to 113.7K+ trajectories.">
 </p>
 
-> **📢 Citation Update:** Our technical report is now on arXiv ([2604.05014](https://arxiv.org/abs/2604.05014)). We kindly invite you to use the [updated BibTeX](#citation) for any ongoing or future citations. If you have already cited StarVLA in a previous version of your work, we would greatly appreciate it if you could update the citation entry in your camera-ready or future revisions. Thank you for your understanding and support! 🙏
-
----
-
-In StarVLA (also a pun on "start VLA" ),  each functional component (model, data, trainer, config, evaluation, etc.) follows a top-down, intuitive separation and high-cohesion, low-coupling principle, enabling plug-and-play design, rapid prototyping, and independent debugging.
-
-## Our Team's Work
-
-<details open>
-<summary><b>Explore our research</b></summary>
-<br>
-
-StarVLA is a powerful and flexible codebase for robotics research. It provides implementations and integrations for the following work from our team:
-
-- **StarVLA: A Lego-like Codebase for Vision-Language-Action Model Developing**<br>
-  [ Codebase & Infrastructure ] [ StarVLA ] - [ [Paper](https://arxiv.org/abs/2604.05014) ] [ [Project](https://starvla.github.io/) ] [ [Code](https://github.com/starVLA/starVLA) ] [ [Bib](#citation) ]
-
-- **StarVLA-α: Reducing Complexity in Vision-Language-Action Systems**<br>
-  [ Evaluation ] [ StarVLA-α ] - [ [Paper](https://arxiv.org/abs/2604.11757) ] [ [Code](https://github.com/starVLA/starVLA-alpha) ] [ [Bib](#citation) ]
-
-- **Beyond Data Scaling: Representation-Centric Continued Pre-training for Vision-Language-Action Models**<br>
-  [ Pre-training ] [ VLAct ] - [ [Paper](https://arxiv.org/abs/2608.27550) ] [ [Project](https://starvla.github.io/VLAct/) ] [ [Code](https://github.com/starVLA/VLAct) ] [ [Models](https://huggingface.co/collections/StarVLA/vlact-6a903c2e0c176179da425c96) ] [ [Bib](#related-work-citations) ]
-
-- **λ₀: Scaling Open-World Egocentric Human Data for Humanoid Loco-Manipulation**<br>
-  [ Humanoid Loco-Manipulation ] [ λ₀ ] - [ [Paper](https://arxiv.org/abs/2610.18950) ] [ [Project](https://lambdahumanoid.github.io/) ] [ [Code](https://github.com/LambdaHumanoid/openlambda) ] [ [Models](https://huggingface.co/lambda-humanoid) ] [ [Bib](#related-work-citations) ]
-
-</details>
-
-## News
-
-> **⚠️ Branch notice:** The `starVLA_dev` branch is where we actively merge new features and may be temporarily unstable. For verified results, use the stable `starVLA` branch. Thanks to StarVLA's low-coupling design, switching between branches is painless. We encourage trying `starVLA_dev` and welcome PRs if you spot any issues!
-
-> **💡 Tip:** Files under any `**/bar/` directory are git-ignored, so you can place your custom scripts there (e.g., `examples/simBenchmarks/LIBERO/train_files/bar/my_train.sh`) without polluting the repo.
-
-**[2026/12/22]** 🧩 Added [**starMoE**](examples/modelExtensions/starMoE/README.md) for MoE vision-language backbones (Qwen3-VL-MoE and Qwen4-MoE) with `QwenOFT` training recipes and released checkpoints.
-
-**[2026/12/14]** 🤖 Added [OpenLambda / λ₀](examples/modelExtensions/OpenLambda/README.md) integration for [SIMPLE](examples/simBenchmarks/SIMPLE) and [HUMANO](examples/simBenchmarks/HUMANO), with starVLA fine-tuning recipes and upstream simulation evaluation entry points.
-
-**[2026/09/05]** 🏠 We have updated the [RoboCasa365 (PandaOmron) integration](examples/simBenchmarks/Robocasa_365) with a consolidated data, training, and evaluation guide and a 50-task local research snapshot covering StarVLA-OFT, StarVLA-PI, and StarVLA-GR00T. The best selected local result is **StarVLA-PI at 40.64% (1,016/2,500)**. These target-task/target-kitchen results are provided for research reference and are not official RoboCasa leaderboard submissions.
-
-**[2026/08/27]** 🚀 We released **[VLAct](https://starvla.github.io/VLAct/)** and its paper, [*Beyond Data Scaling: Representation-Centric Continued Pre-training for Vision-Language-Action Models*](https://arxiv.org/abs/2608.27550). VLAct introduces representation-centric continued pre-training for reusable VLA backbones; the [code](https://github.com/starVLA/VLAct) and [models](https://huggingface.co/collections/StarVLA/vlact-6a903c2e0c176179da425c96) are now public. If you already use a Qwen3-VL-4B StarVLA recipe, set `framework.qwenvl.base_vlm` to [`StarVLA/VLAct_Qwen3_Pretrain`](https://huggingface.co/StarVLA/VLAct_Qwen3_Pretrain) to try the VLAct-pretrained backbone directly.
-
-**[2026/08/09]** 🤖 StarVLA now supports [RoboDojo through XPolicyLab](examples/simBenchmarks/RoboDojo). The example provides training recipes for the official RoboDojo dataset and a path-based entry point for evaluating the released checkpoints with XPolicyLab.
-
-**[2026/06/22]** 🔥 We are creating a [StarVLA Contributors Group](https://github.com/starVLA/starVLA/issues/393) to make contributor communication easier and discuss contributor list before each release. Welcome everyone to help maintain StarVLA's open-source infrastructure together.
-
-**[2026/05/30]** 🔥 StarVLA now supports [VLA training with **Qwen-series backbones** on **Ascend NPU**](https://github.com/starVLA/starVLA/pull/336). See the [related discussion](https://github.com/starVLA/starVLA/issues/341) for details and feedback.
-
-**[2026/04/09]** 🚀 unified **multi-benchmark co-training** example (combining LIBERO, SimplerEnv, RoboTwin, VLA-Arena, etc.) is coming soon. Stay tuned!
-
-**[2026/05/01]** 🔥 We now provide a step-by-step guide for [integrating your own robot / dataset into StarVLA](docs/integrate_your_dataset.md).
-
-**[2026/05/01]** 🔥 We are building [agent skills](docs/agent_skills) to make StarVLA a powerful substrate for AI coding agents — we have verified that GitHub Copilot (Claude Opus 4.7) can autonomously integrate [examples/Robocasa_365](examples/simBenchmarks/Robocasa_365) and [examples/RoboChallenge_table30v2](examples/realRobots/RoboChallenge_table30v2) from scratch. Going forward, StarVLA will be continuously optimised to be equally easy to use for humans and code agents.
-
-**[2026/05/01]** 🙏 Special thanks to the [AllenAI](https://github.com/allenai) team for providing optimised Docker environments and evaluation-acceleration support via [vla-evaluation-harness](https://github.com/allenai/vla-evaluation-harness)! If you need to speed up large-scale VLA benchmark evaluation, we recommend checking it out.
-
-
-
-**[2026/04/18]** 🔥 StarVLA now supports [DOMINO](examples/simBenchmarks/DOMINO), a dynamic manipulation benchmark for moving objects and time-varying scenes. Original DOMINO repository is [here](https://github.com/H-EmbodVis/DOMINO).
-
-**[2026/04/09]** 🎯 Thanks to the [RLinf](https://rlinf.readthedocs.io) team, StarVLA now supports **RL post-training**! Check out the [StarVLA × RLinf tutorial](https://rlinf.readthedocs.io/en/latest/rst_source/examples/embodied/starvla.html) to get started.
-
-**[2026/04/09]** 🔥 **WM4A (World Model for Action)** is now integrated! Use pretrained video-generation DiT models (Cosmos-Predict2, Wan2.2) as backbones for action prediction. See [docs/WM4A.md](docs/WM4A.md) for architecture details and training instructions. Pretrained checkpoints are available at the [StarVLA/world-model-to-vla](https://huggingface.co/collections/StarVLA/world-model-to-vla) HuggingFace collection.
-
-
-**[2026/03/29]** 🔥 Thanks to the [ABot-M0](https://github.com/amap-cvlab/ABot-Manipulation) team for providing the [pre-trained weights](https://www.modelscope.cn/models/amap_cvlab/ABot-M0-Pretrain). For `Qwen3-VL 4B`, you can reload the `qwen_vl_interface` module in various frameworks!
-
-**[2026/03/19]** 🔥 StarVLA now provides a complete real-robot development case with [Franka robot examples](https://github.com/starVLA/starVLA/pull/198)!
-
-**[2026/03/03]** 🔥 We now support [**Qwen3.5** as a backbone for VLA](https://github.com/starVLA/starVLA/pull/172) — the fastest integration in the community ⚡
-With more model size options: **0.8B, 2B, 4B, and 9B**! Build your VLA flexibly on top of native multimodal models!
-
-**[2026/01/29]** 🔥 StarVLA [Training Efficiency Report](https://github.com/starVLA/starVLA/issues/158) & [Training Curves](https://github.com/starVLA/starVLA/issues/68) released!
-Training configs and efficiency benchmarks for community reference.
-
-**[2026/01/29]** Calvin benchmark experiments were conducted by the UNT team. For inquiries, please contact Zhijie Song (1600013008@pku.edu.cn) or Feng Yan (bphengyan@163.com).
-
-**[2025/12/25]** We've simultaneously established pipelines for [Behavior-1K](examples/simBenchmarks/Behavior), [RoboTwin 2.0](examples/simBenchmarks/Robotwin), and CALVIN. We'd love to collaborate and share baseline results for more benchmarks with the community!
+Click any step below to inspect its standalone animation (the overview above auto-plays all four sequentially):
 
 <details>
-<summary><b>Prior Timeline</b></summary>
-
-**[2025/12/25]**  We've released RoboCasa evaluation support, which was trained **without pretraining and reached SOTA performance**. Check out more details in [examples/Robocasa_tabletop](examples/simBenchmarks/Robocasa_tabletop).
-
-**[2025/12/15]** Completed a release regression check to ensure the public code runs smoothly. Routine updates—including recent support for the LeRobot dataset v3.0 and DeepSpeed ZeRO-3—will continue to appear in the [🚧 Daily Development Log](https://github.com/starVLA/starVLA/issues/64#issue-3727060165).
-
-**[2025/12/09]** Became the first open-source repository to support training with [train your vlm](starVLA/training/train_starvlm.py), [train your vla](starVLA/training/train_starvla.py), and [train your vla with vlm](starVLA/training/train_starvla_cotrain.py). Check out how to co-train your VLA with multimodal data in [examples/CoTrainVLM](examples/modelExtensions/CoTrainVLM/README.md).
-
-**[2025/11/12]** We now support [Florence-2](https://github.com/anyantudre/Florence-2-Vision-Language-Model) as a smaller VLM for resource-constrained development. StarVLA can now run on a single A100 GPU. See the [🚀Train with a smaller VLM](docs/faq.md#how-to-train-with-a-smaller-vlm) section for more details.
-
-**[2025/10/30]:** We released the LIBERO Training & Evaluation README. Results are very promising. More details are in [examples/LIBERO](examples/simBenchmarks/LIBERO).
-
-**[2025/10/25]:** We fixed several script links and so everything is smoother now. Thanks to the community for the feedback.
-
+<summary><strong>01 · Teach an Open VLM</strong> — closed-loop visual control with multi-turn trajectory SFT, without adding a custom action head</summary>
+<p align="center"><img src="assets/starrua-01-overview.gif" alt="Step 01: Multi-turn SFT teaches an open VLM to control a robot arm."></p>
 </details>
 
-## Overview and Key Features
-
-![Overview of the StarVLA framework](assets/starVLA_overview.png)
-*Overview of the StarVLA framework. StarVLA organises VLA research as a
-composable stack: a shared training infrastructure, pluggable foundation-model
-backbones (VLM / world model), interchangeable action heads (FAST, OFT,
-flow-matching π, GR00T-style dual-system), and benchmark-agnostic deployment
-hooks. Each axis is decoupled, so a new framework variant typically reduces
-to swapping the backbone or the action head while reusing the rest.*
-
-<details open>
-<summary><b>Data flow diagram (click to expand)</b></summary>
-
-![StarVLA data flow](assets/starVLA_dataflow.png)
-*Data flow view of StarVLA. A unified, modular pipeline connects heterogeneous
-data sources, pluggable dataloaders, and flexible data representations through
-a standardised model-forwarding interface, enabling end-to-end training and
-deployment.*
-
+<details>
+<summary><strong>02 · Toy Quick Start (Train)</strong> — compact 3-suite LIBERO (<code>4,147</code> trajectories) trained in <strong>2 GPUs × 2h 40m (≈ 5 GPU-h)</strong> with <code>Accelerate DDP</code> (<code>2.38×</code> faster), or up to <code>152K</code> tokens / <code>66</code> frames with <code>verl FSDP2 + SP2</code></summary>
+<p align="center"><img src="assets/starrua-02-quickstart.gif" alt="Step 02: Compact LIBERO toy set trains a baseline agent in 5 GPU-hours."></p>
 </details>
 
-<details open>
-<summary><b>Various VLA Frameworks</b></summary>
-
-All variants share the same data interface and infrastructure; only the action head differs.
-
-- [x] **StarVLA-FAST**: Autoregressive discrete action tokens via a fast tokenizer (à la π₀-fast).
-- [x] **StarVLA-OFT**: Parallel continuous action decoding with an MLP head (à la OpenVLA-OFT/EO).
-- [x] **StarVLA-PI**: Flow-Matching action expert for diffusion-based continuous actions (à la π₀).
-- [x] **StarVLA-GR00T**: Dual-system architecture — VLM as System 2, Flow-Matching as System 1 (à la GR00T).
-
-<p align="center">
-<img src="assets/starvla_variants.png" alt="StarVLA variant architectures" width="95%">
-</p>
-
+<details>
+<summary><strong>03 · Multi-Axis Eval &amp; Model Scaling</strong> — in-domain control (<code>56%–97%</code>), <strong>5-way zero-shot OOD extrapolation</strong> (<code>LIBERO-Long/Plus/Pro</code>, <code>VLA-Arena</code>, <code>RoboLab-120</code>), and general VLM QA retention across <code>0.8B–35B</code></summary>
+<p align="center"><img src="assets/starrua-03-eval.gif" alt="Step 03: Multi-axis evaluation across in-domain suites, 5 OOD benchmarks, and general VLM QA."></p>
 </details>
 
-<details open>
-<summary><b>Various Training Recipes</b></summary>
-
-Every recipe is paradigm-agnostic and applies uniformly to all supported frameworks.
-
-- [x] Supervised fine-tuning (SFT)
-- [x] Multimodal Multi-objectives Co-Training
-- [x] Cross-embodiment Co-Training
-- [ ] Reinforcement Learning Adaptation
-
+<details>
+<summary><strong>04 · Scale Diverse RUA Data</strong> — keep the SFT loop fixed and mix diverse RUA datasets (<code>4.1K → 55.8K → 61.7K → 113.7K+</code> across <code>ShareRUA</code>, <code>RoboCasa365</code>, <code>CaPtain</code>, <code>EmbodiedBench</code>, <code>Guava</code>, <code>YAM</code>, or your own rollouts)</summary>
+<p align="center"><img src="assets/starrua-04-scaling.gif" alt="Step 04: The same SFT recipe scales from 4.1K to 113.7K+ RUA trajectories."></p>
 </details>
 
+<a name="2-quick-start-trajectory-sft-on-libero"></a>
+
+## 2. Quick start
+
+<a name="sft-dataset"></a>
+
+### Supervised fine-tuning dataset
+
+This quick start uses LIBERO trajectories from [`shareRUA/starrua-libero-4k`](https://huggingface.co/datasets/shareRUA/starrua-libero-4k) to illustrate SFT. Each sample covers one interaction from the task instruction to the final action. Each turn pairs two camera views and the robot state with the recorded rationale and arm and gripper command. Both models train on the same three LIBERO suites. The fourth suite, LIBERO-Long, tests whether the policy can use these skills on held-out tasks.
+
+| Training suite | Tasks | Trajectories | Share of trajectories | Action turns | Camera images |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Goal | 10 | 1,091 | 26.3% | 10,547 | 21,094 |
+| Spatial | 10 | 1,602 | 38.6% | 16,165 | 32,330 |
+| Object | 10 | 1,454 | 35.1% | 14,845 | 29,690 |
+| **Total** | **30** | **4,147** | **100%** | **41,557** | **83,114** |
+
+<a name="standard-libero-results"></a>
+
+### LIBERO and general capability results
+
+Base denotes the model before trajectory SFT. Numbered epochs show checkpoints trained on the trajectories above. Robot scores report success on completed trials, and question-answering scores report accuracy.
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" scope="col">Model</th>
+      <th rowspan="2" scope="col" align="center"><div align="center">Epoch</div></th>
+      <th rowspan="2" scope="col" align="center"><div align="center">Global batch size</div></th>
+      <th rowspan="2" scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)" align="center"><div align="center">GPUs × training time</div></th>
+      <th colspan="3" scope="colgroup" align="center"><div align="center">LIBERO training suites</div></th>
+      <th colspan="5" scope="colgroup" align="center" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><div align="center">Robot generalization</div></th>
+      <th colspan="4" scope="colgroup" align="center"><div align="center">General capabilities</div></th>
+    </tr>
+    <tr>
+      <th scope="col">Goal</th><th scope="col">Spatial</th><th scope="col">Object</th>
+      <th scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">LIBERO-Long</th><th scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">LIBERO-Plus</th><th scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">LIBERO-Pro</th><th scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">VLA-Arena</th><th scope="col" bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">RoboLab-120</th>
+      <th scope="col">GSM8K</th><th scope="col">MMLU-Pro</th><th scope="col">RealWorldQA</th><th scope="col">ERQA</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Qwen3.5-9B</strong></td><td align="center"><div align="center"><strong>Base</strong></div></td><td align="center"><div align="center"><strong>N/A</strong></div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>N/A</strong></td>
+      <td><strong>1%</strong></td><td><strong>0%</strong></td><td><strong>0%</strong></td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td>
+      <td><strong>94.31%</strong></td><td><strong>72.40%</strong></td><td><strong>71.63%</strong></td><td><strong>43.75%</strong></td>
+    </tr>
+    <tr>
+      <td>Qwen3.5-9B</td><td align="center"><div align="center">1</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">2 × 2 h 40 min ≈ 5 GPU-h</td>
+      <td>56%</td><td>76%</td><td>76%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">12%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">39%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">63%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">16%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">2%</td>
+      <td>95.83%</td><td>72.64%</td><td>64.31%</td><td>28.00%</td>
+    </tr>
+    <tr>
+      <td><strong>Qwen4-35B-A3B</strong></td><td align="center"><div align="center"><strong>Base</strong></div></td><td align="center"><div align="center"><strong>N/A</strong></div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>N/A</strong></td>
+      <td><strong>2%</strong></td><td><strong>0%</strong></td><td><strong>1%</strong></td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>1%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>0%</strong></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)"><strong>4%</strong></td>
+      <td><strong>97.04%</strong></td><td><strong>83.09%</strong></td><td><strong>81.96%</strong></td><td><strong>65.25%</strong></td>
+    </tr>
+    <tr>
+      <td>Qwen4-35B-A3B</td><td align="center"><div align="center">1</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">8 × 7 h 44 min ≈ 62 GPU-h</td>
+      <td>68%</td><td>81%</td><td>92%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">49%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">64%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">63%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">29%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">17%</td>
+      <td>96.89%</td><td>82.72%</td><td>77.65%</td><td>50.75%</td>
+    </tr>
+    <tr>
+      <td>Qwen4-35B-A3B</td><td align="center"><div align="center">2</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">8 × 15 h 19 min ≈ 123 GPU-h</td>
+      <td>62%</td><td>87%</td><td>97%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">46%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">54%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">56%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">22%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">17%</td>
+      <td>97.04%</td><td>82.98%</td><td>79.48%</td><td>53.50%</td>
+    </tr>
+    <tr>
+      <td>Qwen4-35B-A3B</td><td align="center"><div align="center">3</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">8 × 22 h 53 min ≈ 183 GPU-h</td>
+      <td>66%</td><td>84%</td><td>96%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">43%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">57%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">63%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">18%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">16%</td>
+      <td>96.82%</td><td>83.23%</td><td>79.74%</td><td>56.25%</td>
+    </tr>
+    <tr>
+      <td colspan="16"><hr /></td>
+    </tr>
+    <tr>
+      <td>Qwen3.5-0.8B</td><td align="center"><div align="center">1</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">2 × 1 h 44 min ≈ 3.5 GPU-h</td>
+      <td>39%</td><td>55%</td><td>64%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">0%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">32%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">44%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">4%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">1%</td>
+      <td>1.21%</td><td>16.59%</td><td>37.25%</td><td>9.75%</td>
+    </tr>
+    <tr>
+      <td>Qwen3.5-4B</td><td align="center"><div align="center">1</div></td><td align="center"><div align="center">8</div></td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">2 × 2 h 14 min ≈ 4.5 GPU-h</td>
+      <td>66%</td><td>83%</td><td>87%</td>
+      <td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">13%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">43%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">44%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">16%</td><td bgcolor="#f7f7f7" style="background-color: rgba(128, 128, 128, 0.07)">4%</td>
+      <td>91.21%</td><td>63.17%</td><td>53.59%</td><td>19.00%</td>
+    </tr>
+  </tbody>
+</table>
+
+**Model scaling in RUA.** Comparing checkpoints across backbone sizes (`Qwen3.5-0.8B` → `4B` → `9B` → `Qwen4-35B-A3B`) demonstrates clear model-scaling behavior: larger VLM backbones substantially improve zero-shot robot generalization (`LIBERO-Long` `0% → 49%`, `VLA-Arena` `4% → 29%`, `RoboLab-120` `1% → 17%`) while preserving general reasoning and visual QA capabilities.
+
+## 3. Train on your own rollouts
+
+Start with trajectories from your robot and choose evaluation tasks that reflect what you want the policy to do. The commands below illustrate the workflow with LIBERO.
+
+<details>
+<summary><strong>1. Collect SFT data</strong></summary>
+
+Export each demonstration or policy interaction as one chronological JSONL record. Use the action format accepted by your deployment controller. User turns carry camera views, robot state and execution feedback. Assistant turns record the next action and any available reasoning.
+
+> #### Rollout format
+
+Write one JSON object per line. This shortened LIBERO record is expanded for readability. Each observation has two camera views and each assistant turn contains the complete arm and gripper command.
+
+```json
+{
+  "uid": "ketchup-001",
+  "messages": [
+    {"role": "system", "content": "Pick up the ketchup and place it in the basket."},
+    {"role": "user", "content": [
+      {"type": "text", "text": "The gripper is open."},
+      {"type": "image", "image": "frames/agent-000.jpg"},
+      {"type": "image", "image": "frames/wrist-000.jpg"}
+    ]},
+    {"role": "assistant", "content": "<think>Move toward the bottle.</think>\n{\"arm\":{\"x\":0,\"y\":-15,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}"},
+    {"role": "user", "content": [
+      {"type": "text", "text": "The arm reached its target. The bottle is still to the left."},
+      {"type": "image", "image": "frames/agent-001.jpg"},
+      {"type": "image", "image": "frames/wrist-001.jpg"}
+    ]},
+    {"role": "assistant", "content": "{\"arm\":{\"x\":1,\"y\":-10,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}"}
+  ]
+}
+```
+
+The dataset accepts `system`, `user` and `assistant` messages. Put images, robot state and execution feedback in the corresponding user turn. The processor reads images in message order. Relative image paths resolve against the JSONL file's directory, and absolute paths also work. For LIBERO, put the agent view before the wrist view and use the full arm and gripper command.
+
+By default, all assistant replies and their end-of-message tokens are supervised. Add `"supervise": [4]` at the record level to select only the final reply in this example. The indices are zero-based within `messages`. Earlier turns, including recorded reasoning, remain available as context. If a rollout exceeds the configured length, the loader reports its UID. [Dataset and collator](starRUA/data/agentic_rollout.py)
+
+<a name="train-from-a-larger-frozen-index"></a>
+
+For repeated runs, a frozen index can reference token IDs and supervision masks cached for the model's processor, along with the corresponding images. [Cached input and frozen indexes](starRUA/train_files/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index) · [Qwen4 data preparation](starRUA/train_files/qwen4/README.md#data-and-schedule)
+
+> #### Rollout dataset sources
+
+Browse public robot datasets in the [ShareRUA dataset collection](https://huggingface.co/collections/shareRUA/opensource-data). Larger StarRUA datasets are planned for release on Hugging Face.
+
 <details open>
-<summary><b>Broad Benchmark Integration</b></summary>
+<summary>Dataset sizes and sources used in earlier runs</summary>
 
-Achieve **state-of-the-art (SOTA) performance** on a variety of benchmarks, as follows:
+| Dataset | Distinct training examples | Contents |
+| --- | ---: | --- |
+| Compact LIBERO | 4,147 complete rollouts | 30 Goal, Spatial and Object tasks, with 41,557 assistant turns and 83,114 images. [Source dataset](https://huggingface.co/datasets/shareRUA/starrua-libero-4k) |
+| Expanded LIBERO | 55,857 trajectory records | Successful LIBERO trajectories from a broader collection. |
+| Multi-source embodied mix | 61,726 records | Expanded LIBERO plus 5,869 windows from CaPtain (5,129), EmbodiedBench (624), Guava (72) and YAM (44). |
+| ShareRUA LIBERO subset | 6,133 complete rollouts | Successful Goal, Spatial, Object and LIBERO-90 rollouts. [Source dataset](https://huggingface.co/datasets/shareRUA/libero-pear-10k-trajectories) |
+| RoboCasa365 demonstrations | 16,371 action events | 876 demonstrations with three camera views and State16 as input, and an explanation and Action12 as the target. |
+| Larger multi-source mix | 113,696 samples | Combines the 61,726-record mix, 35,599 filtered ShareRUA records and 16,371 RoboCasa365 action events. Padding fills the index to 113,728 rows. |
 
-- [x] **SimplerEnV**
-- [x] **LIBERO**
-- [x] **LIBERO-plus**
-- [x] **Robocasa-GR1**
-- [x] **Robocasa365**
-- [x] **RoboTwin 2.0**
-- [x] **DOMINO**
-- [x] **BEHAVIOR**
-- [x] **Calvin**
-- [x] **RoboDojo**
-- [ ] **SO101**
-- [ ] **RLBench**
+[LIBERO evaluation results](starRUA/eval_files/robot_tasks/README.md#recorded-libero-results) · [Frozen-index preparation](starRUA/train_files/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index)
 
 </details>
-
----
-
-## 🎒 Quick Start
-
-> **📖 New to StarVLA?** Check out our step-by-step [**Quick Start Guide**](docs/starVLA_guideline.md) — a complete walkthrough from installation to training to evaluation using the LIBERO benchmark.
-
-> **🤖 Robot-Use Agents (RUA):** [**StarRUA**](starRUA/README.md) extends StarVLA with multi-turn trajectory SFT, evaluation, and sequence-parallel recipes for open VLMs (`Qwen3.5` / `Qwen4`).
-
-> **🧩 MoE Backbones:** [**starMoE**](examples/modelExtensions/starMoE/README.md) provides Qwen3-VL-MoE checkpoints and MoE training recipes for `QwenOFT`.
-
----
-
-## Benchmark Results
-
-<details open>
-<summary><b>Results on LIBERO</b></summary>
-
-<p align="center">
-<img src="assets/starvla_LIBERO.png" alt="LIBERO modules" width="84%">
-</p>
-
-</details>
-
-<details open>
-<summary><b>Results on SimplerEnv</b></summary>
-
-<p align="center">
-<img src="assets/starvla_simpleEnv.png" alt="SimplerEnv modules" width="95%">
-</p>
 
 </details>
 
 <details>
-<summary><b>Results on RoboCasa GR1</b></summary>
+<summary><strong>2. Train with SFT</strong></summary>
 
-<p align="center">
-<img src="assets/stavla_RoboCasa.png" alt="RoboCasa modules" width="94%">
-</p>
+Use the task, observations and earlier turns as context. Apply the training loss to the selected assistant replies, including the reasoning and structured action in those replies.
 
-</details>
+> #### Train with Accelerate and Qwen3.5-9B
 
-<details>
-<summary><b>Results on Calvin_D_D</b></summary>
-
-<p align="center">
-<img src="assets/calvin.png" alt="Calvin_D_D modules" width="84%">
-</p>
-
-</details>
-
-We have more results for RoboCasa, RoboTwin 2.0, Behavior-1k, Calvin. See our [🍀 Overleaf](https://www.overleaf.com/read/qqtwrnprctkf#d5bdce), which continuously presents our real-time experimental results.
-
----
-
-## Model Zoo
-
-See the full list of released models and checkpoints in [docs/model_zoo.md](docs/model_zoo.md).
-
----
-
-## Start Building Your VLA Like Lego!
-👇 StarVLA achieves "Lego-like" development via the following designs:
-<details>
-<summary><b>1. Smoke test any submodule</b></summary>
-
-StarVLA emphasizes a modular model design. Each major framework file can be run standalone for rapid debugging and smoke-testing your code. For example:
+From the repository root, set the model path and point `ROLLOUT_JSONL` to a file with at least two complete rollouts. This single-GPU example uses a LIBERO export. Tested with PyTorch 2.14.0, Transformers 5.22.2 and Accelerate 1.15.0.
 
 ```bash
-# model
-python starVLA/model/framework/VLM4A/QwenOFT.py --config_yaml starvla_cotrain_oxe.yaml
-# dataloader
-python starVLA/dataloader/lerobot_datasets.py --config_yaml starvla_cotrain_oxe.yaml
+export STARVLM_MODEL="$PWD/models/Qwen3.5-9B"
+export ROLLOUT_JSONL="$PWD/data/libero/rollouts.jsonl"
+
+mkdir -p playground/Checkpoints
+run_dir=$(mktemp -d "$PWD/playground/Checkpoints/starrua-libero-XXXXXXXX")
+WANDB_MODE=disabled torchrun --standalone --nproc-per-node=1 \
+  --module starRUA.train \
+  --config_yaml starRUA/train_files/config/qwen35.yaml --run_root_dir "$run_dir"
 ```
 
-Note: `starVLA/model/framework/VLM4A/yourframework.py` is the single external API surface of the model; it should mirror (be structurally isomorphic to) the framework diagram in your paper.
+The default runs one BF16 update over two rollouts with activation checkpointing and exports the model and processor to `$run_dir/agentic_rollout_sft/final_model/`. Set `--trainer.max_train_steps` for a longer run. For FP32 weights and optimizer state, add `--framework.qwenvl.load_dtype float32` and allow enough memory for a full model replica per GPU. [Training configuration](starRUA/train_files/config/qwen35.yaml)
+
+<a name="how-the-accelerate-update-weights-long-and-short-rollouts"></a>
+
+Each supervised next token has equal weight in an Accelerate update. The loss is normalized by the total number of supervised tokens across all GPUs and gradient accumulation steps. [SFT update](starRUA/train.py)
+
+Use the exported policy in the evaluation step below. For multi-GPU recipes and their memory and throughput measurements, see [Training efficiency](#4-training-efficiency).
 
 </details>
 
 <details>
-<summary><b>2. Explicit model boundaries</b></summary>
+<summary><strong>3. Evaluate the trained policy</strong></summary>
 
-StarVLA follows top‑down decomposition and the principle of high cohesion & low coupling.
+<a name="evaluation"></a>
+<a name="5-evaluation"></a>
 
-For example:
-- Dataloader
-  - Returns a raw, model‑agnostic dict only; no model‑specific preprocessing (e.g., tokenizer, image encoding).
-  - A single sample should include (add/remove as needed):
-    - image: list[PIL.Image] | np.ndarray
-    - lang: str
-    - action: np.ndarray[T, action_dim]
-    - state: Optional[np.ndarray[..., state_dim]]
+> #### Evaluation approach
 
-Both `framework.forward()` and `framework.predict_action()` operate directly on raw inputs, keeping train/test boundaries explicit and easy to hack.
+Define what counts as success for your task, then run the policy in closed loop so each action affects what it observes next. Measure success on familiar tasks and repeat the evaluation on held-out tasks or under changes you expect at deployment. Compare the base model and the fine-tuned policy on the same language and vision questions to see how robot training affects their other capabilities.
+
+> #### Evaluation in the LIBERO quick start
+
+The quick start compares the base model with checkpoints from successive SFT epochs. For robot tasks, it reports successful trials divided by completed trials. [LIBERO and general capability results](#standard-libero-results)
+
+- **Training suites.** LIBERO Goal, Spatial and Object measure success on the three suites used for SFT.
+- **Robot generalization.** LIBERO-Long covers held-out tasks. LIBERO-Plus and LIBERO-Pro introduce perturbations, while VLA-Arena and RoboLab evaluate the policy on additional robot tasks. [Robot task evaluation](starRUA/eval_files/robot_tasks/README.md)
+- **General capabilities.** GSM8K measures mathematical reasoning, and MMLU-Pro tests knowledge and reasoning across subjects. RealWorldQA and ERQA measure visual and embodied reasoning. [General capabilities evaluation](starRUA/eval_files/general_capabilities/README.md)
+
+> #### Inspect one LIBERO action
+
+To inspect one decision, run the following command from the repository root after the single-GPU example above. It uses the exported checkpoint, executes one action in LIBERO and writes the model response and parsed command to `$run_dir/libero-smoke/episodes.jsonl`. [Simulator and renderer setup](starRUA/eval_files/robot_tasks/README.md#evaluate-a-starrua-checkpoint-on-libero)
+
+```bash
+MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
+  bash starRUA/eval_files/robot_tasks/eval_robot_tasks.sh libero \
+  --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
+```
 
 </details>
+
+## 4. Training efficiency
+
+### Training backends
+
+StarRUA uses the same training entry point for these recipes. The YAML selects the training loop through its `backend` field. [Training entry point](starRUA/train.py)
+
+| Recipe | How the GPUs are used | Measurements |
+| --- | --- | --- |
+| [`backend: accelerate`](starRUA/train_files/config/qwen35.yaml) | Each GPU holds a model replica and processes its own rollouts. Gradient accumulation increases the effective batch. | [DDP and verl on the same 512 trajectories](starRUA/train_files/THROUGHPUT.md#throughput-on-the-same-512-trajectories) |
+| [`backend: verl`](starRUA/train_files/config/starrua_sequence_parallel.yaml) | FSDP2 shards model state. With Ulysses enabled, a group of GPUs also shares each input sequence. | [Sequence length and memory limits](starRUA/train_files/THROUGHPUT.md#what-fits-when-trajectories-approach-the-length-limit) |
+| [`backend: qwen4_fsdp2`](starRUA/train_files/config/qwen4.yaml) | The [native FSDP2](starRUA/train_files/config/qwen4.yaml) and [verl FSDP2](starRUA/train_files/config/qwen4_verl.yaml) recipes handle the large N-gram embedding and CPU offload differently. | [Eight-GPU MoE comparison](starRUA/train_files/THROUGHPUT.md#scaling-to-a-moe-backbone) |
+
+### Two-GPU throughput on LIBERO rollouts
+
+Accelerate DDP and verl FSDP2 with Ulysses SP2 fine-tuned Qwen3.5-9B on the same two H200 GPUs. Each ran eight updates with a global batch of two. After four warm-up updates, each processed the same eight rollouts once. They ranged from 7,286 to 10,002 input tokens and totaled 68,855 input tokens and 37,454 supervised tokens.
+
+| Recipe | Seconds/update | Input tokens/s | Supervised tokens/s | Peak per GPU (GiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Accelerate DDP | 2.12 | 8,124 | 4,419 | 121.9 |
+| verl FSDP2 + Ulysses SP2 | 5.04 | 3,419 | 1,860 | 93.5 |
+
+DDP kept a full model on each GPU and processed one rollout per GPU. The verl recipe sharded model state and used both GPUs to process each sequence, with optimizer and activation offload enabled. On these rollouts, DDP delivered 2.38× the input throughput and the verl recipe used 28.4 GiB less peak memory per GPU. Throughput is summed across both GPUs. Peak memory is the highest device reading sampled once per second during each run.
+
+<a name="run-accelerate-on-two-gpus"></a>
 
 <details>
-<summary><b>3. Flexible configuration system</b></summary>
+<summary>Run Accelerate on two GPUs</summary>
 
-StarVLA uses a single global configuration object
-Parameters are passed primarily via extensible dicts, allowing overrides and controlled redundancy.
-
-</details>
-
-
-<!-- 🧪 *To self‑test and iterate on StarVLA's usability, we re‑implemented several representative VLA frameworks. We have done a beta test: an internal developer can stand up a new VLA framework in under half a day (less than 3 hours), and a new user can build their first custom VLA framework within a single day. More design insights for each item can be found in *[*assets/intro_v1.md*](assets/intro_v1.md)*.* -->
-
----
-
-## FAQ
-
-See [docs/faq.md](docs/faq.md) for common questions on configuration, freezing, learning rates, checkpointing, smaller VLMs, and more.
-
-## Contributing
-
-Community contributors are the driving force behind StarVLA's growing ecosystem. We deeply appreciate every PR, bug fix, and piece of feedback from the open-source community — your efforts keep StarVLA evolving rapidly. A full, continuously updated contributor list is maintained at [starvla.github.io/contributors](https://starvla.github.io/contributors).
-
-Thanks to all the people who have contributed to StarVLA:
-
-<a href="https://github.com/starVLA/starVLA/graphs/contributors">
-<img src="https://contrib.rocks/image?repo=starVLA/starVLA&max=100&columns=15" />
-</a>
-
-See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for guidelines on reporting bugs, proposing features, and submitting PRs.
-
-### Projects Based on StarVLA
-
-**NeuroVLA**: [*A Brain-like Embodied Intelligence for Fluid and Fast Reflexive Robotics Control*](https://github.com/guoweiyu/NeuroVLA)
-
-**PhysBrain**: [*Human Egocentric Data as a Bridge from Vision Language Models to Physical Intelligence*](https://zgc-embodyai.github.io/PhysBrain)
-
-**TwinBrainVLA**: [*TwinBrainVLA: Unleashing the Potential of Generalist VLMs for Embodied Tasks via Asymmetric Mixture-of-Transformers*](https://github.com/ZGC-EmbodyAI/TwinBrainVLA)
-
-**LangForce** (ICML 2026): [*LangForce: Bayesian Decomposition of Vision Language Action Models via Latent Action Queries*](https://github.com/ZGC-EmbodyAI/LangForce)
-
-**LaWAM**: [*LaWAM: Latent World Action Models for Efficient Dynamics-Aware Robot Policies*](https://github.com/RLinf/LaWAM)
-
-Examples:
-```bash
-accelerate launch \
-  --config_file starVLA/config/deepseeds/deepspeed_zero2.yaml  \
-  --num_processes 8 \
-  starVLA/training/train_internvla.py \
-  --config_yaml examples/simBenchmarks/SimplerEnv/train_files/starvla_cotrain_oxe.yaml \
-  --framework.qwenvl.base_vlm Qwen/Qwen2.5-VL-7B-Instruct \ # override framework choice
-  --framework.qwenvl.base_vlm Qwen/Qwen2.5-VL-7B-Instruct \ # override framework choice
-  --framework.action_model.new_module ${module_name} \ # plug-in a new module to action model
-```
-
-⚠️: `framework.action_model.new_module` only adds to the global config; its behavior is on your framework.
-
-
-</details>
-
-<details close>
-<summary><b>Q: Can I freeze the VLM via parameters?</b></summary>
-
-A: Yes. StarVLA uses a regex / name list to control freezing. Example:
-```
---trainer.freeze_modules "qwen_vl_interface.model.model.visual,dino_encoder" \
-```
-Tips: You can ``print(your_model)`` first to check the relative paths of your modules and list them as comma-separated values.
-(implementation in `TrainerUtils.freeze_backbones`.)
-
-</details>
-
-<details close>
-<summary><b>Q: Can I set different learning rates for different modules?</b></summary>
-
-A: Yes, starVLA also uses name: value dict to control learning group. Config example:
-```yaml
-trainer:
-  learning_rate:
-    base: 1e-05      # other modules
-    qwen_vl_interface: 1.0e-05
-    action_model: 1.0e-04
-```
-(Also referenced in `trainer_tools.build_param_lr_groups`.)
-</details>
-
-<details close>
-<summary><b>Q: Can I resume training from a checkpoint?</b></summary>
-
-A: Yes, somehow can. Specify the latest checkpoint path in `config.yaml`, e.g.:
-```yaml
-trainer:
-  pretrained_checkpoint: path_to_steps_10000.pt
-  reload_modules: "action_model"
-```
-Empty `reload_modules` means full load all model. However, starVLA does not save  `optimizer state`. It requires a lot of  memory/disk and bring limited benefit.
-</details>
-
-
-<details id="train-smaller-vlm" close>
-<summary><b>🚀 Train with a smaller VLM</b></summary>
+For a two-update training example, set `STARVLM_MODEL` and `ROLLOUT_JSONL` as in the [training step](#train-with-accelerate-and-qwen35-9b) and use eight rollouts. Each GPU processes one trajectory per microbatch. Two accumulation steps give a global batch of four. The throughput table above used a global batch of two.
 
 ```bash
-    accelerate launch \
-      --config_file starVLA/config/deepseeds/deepspeed_zero2.yaml \
-      --main_process_ip $MASTER_ADDR \
-      --main_process_port $MASTER_PORT \
-      --machine_rank $SLURM_PROCID \
-      --num_machines $SLURM_NNODES \
-      --num_processes=${TOTAL_GPUS} \
-      starVLA/training/train_starvla.py \
-      --config_yaml examples/simBenchmarks/SimplerEnv/train_files/starvla_cotrain_oxe.yaml \
-      --framework.name QwenGR00T \
-      --framework.qwenvl.base_vlm microsoft/Florence-2-large \
-      --run_root_dir ${run_root_dir} \
-      --run_id ${run_id} \
-      --wandb_project your_project \
-      --wandb_entity your_name
+mkdir -p playground/Checkpoints
+run_dir=$(mktemp -d playground/Checkpoints/starrua-XXXXXXXX)
+CUDA_VISIBLE_DEVICES=0,1 WANDB_MODE=disabled torchrun --standalone --nproc-per-node=2 \
+  --module starRUA.train \
+  --config_yaml starRUA/train_files/config/qwen35.yaml \
+  --trainer.max_train_steps 2 --run_root_dir "$run_dir"
 ```
 
-Note: To ensure better compatibility with already released checkpoints, we are continuing to use `--framework.qwenvl`. This parameter will be unified in the next release.
+The model and processor are exported to `$run_dir/agentic_rollout_sft/final_model/`.
 
 </details>
 
+<a name="eight-gpu-throughput-and-batch-limits"></a>
 
+### Eight-GPU throughput
 
-<a id="citation"></a>
+On eight H200 GPUs, each Qwen3.5-9B recipe processed the same 512 trajectories (7,286–12,288 input tokens each). Throughput is summed across all eight GPUs.
 
-## ✍️ Citation & Copyright
+| Recipe | Global batch | Supervised tokens/s | Peak per GPU (GiB) | Peak host memory (GiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Accelerate DDP (8 accumulation steps) | 64 | 17,365 | 137.1 | 54.6 |
+| verl FSDP2 + Ulysses SP2 | 64 | 10,236 | 63.9 | 540.0 |
+| verl FSDP2 + Ulysses SP2 | 128 | 10,413 | 101.2 | 919.5 |
 
-StarVLA is released under the MIT License, which permits commercial use, modification, distribution, and private use. Rebases are allowed for forks and feature branches; when rebasing from upstream StarVLA, use descriptive commit messages (e.g., "chore: rebase from StarVLA") and keep at least the two latest upstream commits as separate. See [License](LICENSE) for details.
+With verl SP2, doubling the batch from 64 to 128 increased throughput by 1.7% and used an additional 379.5 GiB of host memory. [Full throughput report and launch settings](starRUA/train_files/THROUGHPUT.md#throughput-on-the-same-512-trajectories)
 
-**StarVLA and StarVLA-α**
+### Long-trajectory SFT with StarRUA
 
-```bibtex
-@article{community2026starvla,
-  title={StarVLA: A Lego-like Codebase for Vision-Language-Action Model Developing},
-  author={{StarVLA Community}},
-  journal={arXiv preprint arXiv:2604.05014},
-  year={2026},
-  eprint={2604.05014},
-  archivePrefix={arXiv},
-  primaryClass={cs.RO}
-}
+With verl FSDP2 and Ulysses SP2, two H200 GPUs share each trajectory along the sequence dimension. Each row shows one Qwen3.5-9B training step. Input tokens are summed over the trajectories in that update.
 
-@inproceedings{ye2026starvla,
-  title={StarVLA-$\alpha$: Reducing Complexity in Vision-Language-Action Systems},
-  author={Ye, Jinhui and Gao, Ning and Yang, Senqiao and Zheng, Jinliang and Wang, Zixuan and Chen, Yuxin and Chen, Pengguang and Chen, Yilun and Liu, Shu and Jia, Jiaya},
-  booktitle = {European Conference on Computer Vision (ECCV)},
-  year      = {2026}
-}
-```
+| Trajectories in the update | Input tokens | Peak allocated GPU memory (GiB) | Peak reserved GPU memory (GiB) |
+| --- | ---: | ---: | ---: |
+| Two cached trajectories | 18,397 | 87.70 | 90.86 |
+| Two raw JSONL rollouts, 28 camera frames | 29,629 | 87.70 | 90.94 |
+| One complete trajectory, 66 camera frames | 152,696 | 87.70 | 92.46 |
 
-<details id="related-work-citations">
-<summary><b>Related work citations (VLAct, λ₀)</b></summary>
-
-```bibtex
-@article{yang2026beyond,
-  title={Beyond Data Scaling: Representation-Centric Continued Pre-training for Vision-Language-Action Models},
-  author={Yang, Senqiao and Wang, Chengyao and Chen, Yuxin and Wang, Zixuan and Tang, Longxiang and Gui, Haokun and Ye, Jinhui and Lu, Changsheng and Wu, Xiaoyang and Zhu, Mingkang and others},
-  journal={arXiv preprint arXiv:2608.27550},
-  year={2026}
-}
-
-@misc{lambdahumanoidteam2026lambda0scalingopenworldegocentric,
-  title         = {$\lambda_0$: Scaling Open-World Egocentric Human Data for Humanoid Loco-Manipulation},
-  author        = {{Lambda-humanoid Team}},
-  year          = {2026},
-  eprint        = {2610.18950},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.RO},
-  url           = {https://arxiv.org/abs/2610.18950},
-}
-```
-
-</details>
-
-## Acknowledgements
-This project draws inspiration and references from several notable open-source initiatives, including:
-- [LeRobot](https://github.com/huggingface/lerobot)
-- [GR00T](https://github.com/NVIDIA/Isaac-GR00T/tree/main)
-- [DeepSpeed](https://github.com/deepspeedai/DeepSpeed)
-- [Qwen-VL](https://github.com/QwenLM/Qwen3-VL/tree/main)
-- [InternVL](https://github.com/OpenGVLab/InternVL)
-- [ABot-Manipulation](https://github.com/amap-cvlab/ABot-Manipulation)
-
-The codebase was originally forked from [InternVLA-M1](https://github.com/InternRobotics/InternVLA-M1).
-
-## Star History
-Here's how our community has grown over time:
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=starVLA/starVLA&type=date&legend=bottom-right)](https://star-history.dera.page/#starVLA/starVLA&type=date&legend=bottom-right)
-
-
-<!-- *Chart updates automatically. Click to interact with the full timeline.* -->
+[Long-trajectory validation](starRUA/train_files/SEQUENCE_PARALLEL.md#two-gpu-validation-on-h200-gpus) · [Launch on multiple nodes](starRUA/train_files/SEQUENCE_PARALLEL.md#run-sequence-parallel-sft-on-multiple-nodes)

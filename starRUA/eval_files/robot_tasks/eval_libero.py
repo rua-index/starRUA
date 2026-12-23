@@ -38,7 +38,7 @@ def _load_task(benchmark, name, variant, task_id):
         env, instruction, states = load_task(name, variant, task_id)
         return env, instruction, states, None
 
-    from examples.simBenchmarks.LIBERO.eval_files.libero_env import initial_states, make_env
+    from benchmarks.LIBERO.eval_files.libero_env import initial_states, make_env
 
     suite = _standard_suite(name)
     states = initial_states(suite, task_id)
@@ -47,7 +47,7 @@ def _load_task(benchmark, name, variant, task_id):
 
 
 def run_episode(env, initial_state, instruction, predict, max_steps, max_turns, *, plus_task=None, trial_id=0):
-    from examples.simBenchmarks.LIBERO.eval_files.libero_env import camera_views, reset_episode
+    from benchmarks.LIBERO.eval_files.libero_env import camera_views, reset_episode
 
     observation = reset_episode(env, initial_state)
     # Training descriptions use the left/right convention of the rotated views.
@@ -115,7 +115,7 @@ def main():
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
 
-    from examples.simBenchmarks.LIBERO.eval_files.libero_env import STEP_BUDGET
+    from benchmarks.LIBERO.eval_files.libero_env import STEP_BUDGET
 
     args.run.mkdir(parents=True, exist_ok=True)
     log_path, summary_path = args.run / "episodes.jsonl", args.run / "summary.json"

@@ -1,12 +1,12 @@
 # Qwen4 RUA SFT
 
-The Qwen4 example uses the same StarRUA training entry point as the Qwen3.5 examples. The recipe selects the Qwen4 sparse-attention and MoE implementation, sharded N-gram embedding, PyTorch FSDP2 and an AdamW optimizer with FP32 master weights and moments on the host. Eight GPUs process eight complete trajectories per update. Each rank computes a sum of assistant-token losses, and the update is normalized by the number of supervised tokens across all eight ranks. [Training entry point](../../../starVLA/training/train_starRUA.py) · [Qwen4 recipe](../config/qwen4.yaml)
+The Qwen4 example uses the same StarRUA training entry point as the Qwen3.5 examples. The recipe selects the Qwen4 sparse-attention and MoE implementation, sharded N-gram embedding, PyTorch FSDP2 and an AdamW optimizer with FP32 master weights and moments on the host. Eight GPUs process eight complete trajectories per update. Each rank computes a sum of assistant-token losses, and the update is normalized by the number of supervised tokens across all eight ranks. [Training entry point](../../train.py) · [Qwen4 recipe](../config/qwen4.yaml)
 
 ## Data and schedule
 
 The LIBERO index contains 4,639 distinct successful trajectories from 30 tasks across Goal, Spatial and Object. They contain 45,590 turns and 91,180 images. A repeated trajectory fills the last global batch. Each pass over the 4,640 index rows takes 580 updates and includes 90,875,998 input tokens and 60,625,308 supervised tokens with the Qwen4 processor. Three epochs take 1,740 updates. The example follows two cosine stages, one epoch followed by two epochs, with a fresh warm-up at step 581. The warm-ups span 17 and 34 updates, respectively.
 
-Use a frozen Qwen4 index. Each JSONL row provides a `uid`, `row_path`, `tokens_path`, `frames`, `base_tokens` and `supervised_tokens`. The rollout holds the replay-verified messages and images. The cache contains Qwen4 token IDs, a boolean assistant loss mask, the frame count and the source digest. The shared cached rollout loader expands one placeholder per frame in this index using the processor's visual grid. Indices with `tokens` and `loss_tokens` already contain expanded image spans. The loader verifies their widths against the grid. The Qwen4 recipe converts the resulting assistant mask to labels and selects the historical batch order. Use caches produced with the tokenizer for the chosen model. [Shared cached rollout loader](../../../starVLA/dataloader/agentic_dataset/cached_rollout.py) · [Qwen4 batch inputs and sampling](data.py)
+Use a frozen Qwen4 index. Each JSONL row provides a `uid`, `row_path`, `tokens_path`, `frames`, `base_tokens` and `supervised_tokens`. The rollout holds the replay-verified messages and images. The cache contains Qwen4 token IDs, a boolean assistant loss mask, the frame count and the source digest. The shared cached rollout loader expands one placeholder per frame in this index using the processor's visual grid. Indices with `tokens` and `loss_tokens` already contain expanded image spans. The loader verifies their widths against the grid. The Qwen4 recipe converts the resulting assistant mask to labels and selects the historical batch order. Use caches produced with the tokenizer for the chosen model. [Shared cached rollout loader](../../data/cached_rollout.py) · [Qwen4 batch inputs and sampling](data.py)
 
 ## Run from the repository root
 
@@ -22,10 +22,10 @@ export RUN_DIR=$(mktemp -d "$PWD/results/starrua-qwen4-XXXXXXXX")
 smoke_dir=$(mktemp -d "$PWD/results/starrua-qwen4-smoke-XXXXXXXX")
 recipe=starRUA/train_files/config/qwen4.yaml
 
-RUN_DIR="$smoke_dir" torchrun --standalone --nproc-per-node=8 --module starVLA.training.train_starRUA \
+RUN_DIR="$smoke_dir" torchrun --standalone --nproc-per-node=8 --module starRUA.train \
   --config_yaml "$recipe" trainer.validate_longest=true
 
-torchrun --standalone --nproc-per-node=8 --module starVLA.training.train_starRUA \
+torchrun --standalone --nproc-per-node=8 --module starRUA.train \
   --config_yaml "$recipe"
 ```
 
@@ -49,7 +49,7 @@ export MODEL_PATH="$PWD/models/Qwen4-35B-A3B"
 export DATA_INDEX="$PWD/data/libero-qwen4/train.jsonl"
 export RUN_DIR="$PWD/results/starrua-qwen4-verl"
 export PYTORCH_ALLOC_CONF=expandable_segments:True,pinned_max_cached_size_mb:32,pinned_max_round_threshold_mb:4
-torchrun --standalone --nproc-per-node=8 --module starVLA.training.train_starRUA \
+torchrun --standalone --nproc-per-node=8 --module starRUA.train \
   --config_yaml starRUA/train_files/config/qwen4_verl.yaml
 ```
 

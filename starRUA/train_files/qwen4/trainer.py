@@ -14,7 +14,7 @@ import torch.distributed as dist
 from omegaconf import OmegaConf
 from transformers import AutoProcessor
 
-from starVLA.dataloader.agentic_dataset.cached_rollout import CachedRolloutDataset
+from starRUA.data.cached_rollout import CachedRolloutDataset
 
 from . import checkpoint
 from .data import epoch_order, estimated_tokens, model_batch

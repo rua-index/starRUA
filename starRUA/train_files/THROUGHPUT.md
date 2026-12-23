@@ -1,6 +1,6 @@
 # Large-batch SFT throughput on eight GPUs
 
-The first study compares large-batch recipes for Qwen3.5-9B. A [separate eight-GPU study](#scaling-to-a-moe-backbone) compares two FSDP2 recipes for Qwen4-35B-A3B. For the smaller baseline or the multi-node launch procedure, see the [two-GPU comparison](../README.md#two-gpu-throughput-on-libero-rollouts) and the [sequence-parallel guide](SEQUENCE_PARALLEL.md#run-sequence-parallel-sft-on-multiple-nodes).
+The first study compares large-batch recipes for Qwen3.5-9B. A [separate eight-GPU study](#scaling-to-a-moe-backbone) compares two FSDP2 recipes for Qwen4-35B-A3B. For the smaller baseline or the multi-node launch procedure, see the [two-GPU comparison](../../README.md#two-gpu-throughput-on-libero-rollouts) and the [sequence-parallel guide](SEQUENCE_PARALLEL.md#run-sequence-parallel-sft-on-multiple-nodes).
 
 ## Experimental setting
 
@@ -39,16 +39,16 @@ SP2 was faster at this length and batch. DDP at global batch 8 also completed fo
 
 ## Running the measured recipes
 
-Both recipes use the StarRUA training entry point and average loss over the supervised tokens in an update. The DDP example uses BF16 weights, SDPA and the standard causal-LM output head. The verl recipe uses FSDP2 with FP32 parameter and AdamW shards, BF16 compute, FlashAttention 2, a chunked output head, sequence packing, and CPU offload for optimizer state and eligible saved activations. The rate differences include all of these choices. [DDP recipe](config/qwen35.yaml) · [verl recipe](../../starVLA/config/training/starrua_sequence_parallel.yaml)
+Both recipes use the StarRUA training entry point and average loss over the supervised tokens in an update. The DDP example uses BF16 weights, SDPA and the standard causal-LM output head. The verl recipe uses FSDP2 with FP32 parameter and AdamW shards, BF16 compute, FlashAttention 2, a chunked output head, sequence packing, and CPU offload for optimizer state and eligible saved activations. The rate differences include all of these choices. [DDP recipe](config/qwen35.yaml) · [verl recipe](config/starrua_sequence_parallel.yaml)
 
-Run from the repository root. Export `MODEL_PATH` for the base model and `DATA_INDEX` for the raw rollout JSONL, with readable image paths. The update counts below assume 512 rows. Both commands use one process per GPU and zero data-loader workers per process. [Rollout format](../README.md#rollout-format) · [Backend installation](SEQUENCE_PARALLEL.md#launch-a-training-job)
+Run from the repository root. Export `MODEL_PATH` for the base model and `DATA_INDEX` for the raw rollout JSONL, with readable image paths. The update counts below assume 512 rows. Both commands use one process per GPU and zero data-loader workers per process. [Rollout format](../../README.md#rollout-format) · [Backend installation](SEQUENCE_PARALLEL.md#launch-a-training-job)
 
 ```bash
 mkdir -p results
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2
 export STARVLM_MODEL="$MODEL_PATH" ROLLOUT_JSONL="$DATA_INDEX"
 native_dir=$(mktemp -d "$PWD/results/starrua-ddp-XXXXXXXX")
-WANDB_MODE=disabled torchrun --standalone --nproc-per-node=8 --module starVLA.training.train_starRUA \
+WANDB_MODE=disabled torchrun --standalone --nproc-per-node=8 --module starRUA.train \
   --config_yaml starRUA/train_files/config/qwen35.yaml \
   datasets.vlm_data.model_max_length=12288 datasets.vlm_data.per_device_batch_size=1 \
   datasets.vlm_data.num_workers=0 trainer.gradient_accumulation_steps=1 \

@@ -3,18 +3,15 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "starVLA"
+name = "starRUA"
 authors = [
-    {name = "Jinhui Ye", email="jinhuiyes@gmail.com"},
-    {name = "Fangjing Wang", email="fangjing_wang@outlook.com"},
-    {name = "Junqiu Yu", email="michaelyu1101@163.com"},
-
+    {name = "Jinhui Ye", email = "jinhuiyes@gmail.com"},
 ]
-description = "StarVLA: A Lego-like Codebase for Vision-Language-Action Model Developing ."
-version = "1.0.1"
+description = "StarRUA: A Minimal, Scalable SFT Baseline for Open-Source Robot-Use Agents."
+version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.10"
-keywords = ["vision-language-actions models", " robotic manipulation", "multimodal pretraining", "robot learning", "generative models"]
+keywords = ["robot-use agents", "robotic manipulation", "multimodal sft", "robot learning", "vlm"]
 license = {file = "LICENSE"}
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -23,70 +20,37 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-"Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = [
-]
+dependencies = []
 
 [project.optional-dependencies]
 dev = [
     "black>=24.2.0",
-    "gpustat",
-    "ipython",
-    "pre-commit",
+    "pytest",
     "ruff>=0.2.2",
 ]
-sagemaker = [
-    "boto3",
-    "sagemaker"
-]
-
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["starRUA*"]
 exclude = [
-    "tests",         # test directory
-    "tests.*",
-    "cache",         # cache directory
-    "cache.*",
-    "playground",    # playground directory (contains symlinks to Datasets, Models)
-    "playground.*",
-    # Historical evaluation scripts run from their archived checkout.
     "starRUA.eval_files.general_capabilities",
-    "results",       # result directory
-    "results.*",
-    "checkpoints",   # model checkpoint
-    "checkpoints.*",
-    "scripts",       # script directory
-    "scripts.*",
-    "eval",          # evaluation related directory
-    "eval.*",
-    "assets",        # assets directory
-    "assets.*",
-    "**bar**",           # bar directory
-    "bar.*",
-    ".vscode",       # VS Code configuration directory
-    "*.egg-info",    # egg-info metadata directory
-    "**__pycache__**",   # Python cache directory
-    "*.pyc",         # compiled Python file
-    "*.pyo",         # optimized Python file
-    "starVLA.egg-info",
-    "starVLA.egg-info.*",
-    "starVLA.config",
-    "starVLA.config.*",
+    "starRUA.eval_files.general_capabilities.*",
+    "tests",
+    "tests.*",
+    "benchmarks",
+    "benchmarks.*",
 ]
 
 [tool.setuptools.package-data]
 "starRUA.train_files" = ["train_sequence_parallel.sh", "SEQUENCE_PARALLEL.md", "THROUGHPUT.md"]
-"starRUA.train_files.config" = ["qwen35.yaml", "qwen4.yaml", "qwen4_verl.yaml"]
+"starRUA.train_files.config" = ["*.yaml"]
 "starRUA.train_files.qwen4" = ["README.md"]
 "starRUA.train_files.agentic_mix" = ["launch_holdout.sh"]
 "starRUA.train_files.verl" = ["install.sh", "*.patch", "LICENSE", "NOTICE"]
 "starRUA.eval_files.robot_tasks" = ["PEAR-LICENSE", "PEAR-NOTICE"]
-"starVLA" = ["config/training/starrua_sequence_parallel.yaml"]
-"cogact" = ["py.typed"]
-"starVLA.model" = ["lambda0_upstreams.json"]
 
 [tool.black]
 line-length = 121

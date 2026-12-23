@@ -3,7 +3,7 @@
 from pathlib import Path
 import pickle
 
-from examples.simBenchmarks.LIBERO.eval_files.libero_env import initial_states, make_env
+from benchmarks.LIBERO.eval_files.libero_env import initial_states, make_env
 
 
 PERTURBATIONS = ("none", "lan", "object", "swap", "task")

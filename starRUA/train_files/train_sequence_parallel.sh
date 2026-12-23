@@ -42,8 +42,8 @@ fi
 export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
 export MODEL_PATH DATA_INDEX
 export TOKENIZERS_PARALLELISM=false
-exec python -m torch.distributed.run "${rendezvous[@]}" --nnodes="$nodes" --nproc_per_node="$gpus" -m starVLA.training.train_starRUA \
-    --config_yaml "$repo/starVLA/config/training/starrua_sequence_parallel.yaml" \
+exec python -m torch.distributed.run "${rendezvous[@]}" --nnodes="$nodes" --nproc_per_node="$gpus" -m starRUA.train \
+    --config_yaml "$repo/starRUA/train_files/config/starrua_sequence_parallel.yaml" \
     engine.fsdp_size="$gpus" engine.ulysses_sequence_parallel_size="$sp" data.train_batch_size="$batch" \
     data.format="${DATA_FORMAT:-cached}" \
     data.max_length="$max_length" data.max_token_len_per_gpu="$(( (max_length + sp - 1) / sp ))" \

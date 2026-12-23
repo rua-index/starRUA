@@ -35,7 +35,7 @@ data:
   format: cached
   train_files: ${oc.env:DATA_INDEX}
   val_files: null
-  custom_cls: {path: 'pkg://starVLA.dataloader.agentic_dataset.cached_rollout', name: VerlRolloutDataset}
+  custom_cls: {path: 'pkg://starRUA.data.cached_rollout', name: VerlRolloutDataset}
   train_batch_size: 8
   micro_batch_size_per_gpu: 1
   num_workers: 0

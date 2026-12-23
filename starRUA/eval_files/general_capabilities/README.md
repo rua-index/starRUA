@@ -1,6 +1,6 @@
 # General capabilities after robot trajectory SFT
 
-These scripts measure math, knowledge and visual question answering after SFT on robot trajectories. In the archived Qwen3.5-9B experiments, each checkpoint's answers were paired by question ID with saved predictions from the base model and an earlier SFT checkpoint. [StarRUA training guide](../../README.md)
+These scripts measure math, knowledge and visual question answering after SFT on robot trajectories. In the archived Qwen3.5-9B experiments, each checkpoint's answers were paired by question ID with saved predictions from the base model and an earlier SFT checkpoint. [StarRUA training guide](../../../README.md)
 
 | Script | Role |
 | --- | --- |

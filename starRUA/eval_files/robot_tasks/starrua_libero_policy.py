@@ -115,7 +115,7 @@ class StarRUALiberoPolicy:
     ):
         from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
 
-        from starVLA.dataloader.agentic_dataset.agentic_rollout import rollout_chat_template
+        from starRUA.data.agentic_rollout import rollout_chat_template
 
         if max_new_tokens < 1 or (max_context_tokens is not None and max_context_tokens < 1):
             raise ValueError("Token limits must be positive")

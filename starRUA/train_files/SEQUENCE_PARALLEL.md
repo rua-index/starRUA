@@ -1,6 +1,6 @@
 # Long-trajectory SFT with StarRUA
 
-StarRUA trains on recorded robot interactions. Long trajectories can contain dozens of observations and thousands of supervised tokens spread across several assistant replies. The same StarRUA entry point used for native SFT reads `backend: verl` from this recipe and starts the verl SFT loop on each worker. This guide uses Qwen3.5-9B as the example backbone. The model-specific integration in this recipe handles its image grids, packed attention and recurrent layers. [StarRUA training guide](../README.md) · [Launch script](train_sequence_parallel.sh) · [Training configuration](../../starVLA/config/training/starrua_sequence_parallel.yaml)
+StarRUA trains on recorded robot interactions. Long trajectories can contain dozens of observations and thousands of supervised tokens spread across several assistant replies. The same StarRUA entry point used for native SFT reads `backend: verl` from this recipe and starts the verl SFT loop on each worker. This guide uses Qwen3.5-9B as the example backbone. The model-specific integration in this recipe handles its image grids, packed attention and recurrent layers. [StarRUA training guide](../../README.md) · [Launch script](train_sequence_parallel.sh) · [Training configuration](config/starrua_sequence_parallel.yaml)
 
 ## Launch a training job
 
@@ -14,8 +14,8 @@ export DATA_INDEX="$PWD/data/robot_rollouts.jsonl"
 mkdir -p results
 export RUN_DIR=$(mktemp -d "$PWD/results/starrua-long-XXXXXXXX")
 
-torchrun --standalone --nproc-per-node=2 --module starVLA.training.train_starRUA \
-    --config_yaml starVLA/config/training/starrua_sequence_parallel.yaml \
+torchrun --standalone --nproc-per-node=2 --module starRUA.train \
+    --config_yaml starRUA/train_files/config/starrua_sequence_parallel.yaml \
     engine.fsdp_size=2 engine.ulysses_sequence_parallel_size=2 \
     data.format=rollout data.train_batch_size=4 \
     data.max_length=32768 data.max_token_len_per_gpu=16384 \
@@ -31,8 +31,8 @@ GPUS=2 SP_SIZE=2 BATCH=4 MAX_LENGTH=32768 \
     bash starRUA/train_files/train_sequence_parallel.sh
 ```
 
-- **Input.** With `data.format=rollout` (`DATA_FORMAT=rollout` in the launcher), each JSONL line contains a `uid`, chronological `messages` and optional `supervise` indices. Relative image paths resolve against the JSONL file's directory. The loader tokenizes with the model's processor and selects the target assistant turns. [Rollout format and example](../README.md#rollout-format)
-- **Cached input.** Set `data.format=cached` (`DATA_FORMAT=cached` in the launcher) and point `DATA_INDEX` to a frozen training index. Its rows reference saved tokens and masks plus image files, tar offsets or preprocessed visual tensors. All nodes must be able to read the referenced paths. Use a cache created for the model's tokenizer, chat template and image processor. The loader checks trajectory length, target counts, image placeholder spans and visual grids. [Cached trajectory loader](../../starVLA/dataloader/agentic_dataset/cached_rollout.py)
+- **Input.** With `data.format=rollout` (`DATA_FORMAT=rollout` in the launcher), each JSONL line contains a `uid`, chronological `messages` and optional `supervise` indices. Relative image paths resolve against the JSONL file's directory. The loader tokenizes with the model's processor and selects the target assistant turns. [Rollout format and example](../../README.md#rollout-format)
+- **Cached input.** Set `data.format=cached` (`DATA_FORMAT=cached` in the launcher) and point `DATA_INDEX` to a frozen training index. Its rows reference saved tokens and masks plus image files, tar offsets or preprocessed visual tensors. All nodes must be able to read the referenced paths. Use a cache created for the model's tokenizer, chat template and image processor. The loader checks trajectory length, target counts, image placeholder spans and visual grids. [Cached trajectory loader](../data/cached_rollout.py)
 - **Training budget.** `MAX_LENGTH` is the limit on input tokens per trajectory, including image placeholders. Choose it together with the GPU count and available memory. `BATCH` is the global number of trajectories per optimizer update. Training defaults to one epoch. The loader drops the final incomplete global batch, so provide at least `BATCH` rows. Set `STEPS=1` to cap a smoke run at one update. In the commands above, verl writes checkpoints beneath `$RUN_DIR/ckpt`.
 
 ## Reuse a frozen holdout index
@@ -75,7 +75,7 @@ NODE_RANK=0 bash starRUA/train_files/train_sequence_parallel.sh
 NODE_RANK=1 bash starRUA/train_files/train_sequence_parallel.sh
 ```
 
-The launcher starts eight workers per node. FSDP2 shards model state across each node's eight GPUs. With `SP_SIZE=8`, those GPUs also form one Ulysses group and split each trajectory along its sequence dimension. Each node processes 32 of the 64 trajectories per optimizer update. To use more nodes with this layout, set `NNODES` on every node, assign consecutive node ranks starting at zero and choose a global batch divisible by the number of nodes. [Launch script](train_sequence_parallel.sh) · [Engine configuration](../../starVLA/config/training/starrua_sequence_parallel.yaml)
+The launcher starts eight workers per node. FSDP2 shards model state across each node's eight GPUs. With `SP_SIZE=8`, those GPUs also form one Ulysses group and split each trajectory along its sequence dimension. Each node processes 32 of the 64 trajectories per optimizer update. To use more nodes with this layout, set `NNODES` on every node, assign consecutive node ranks starting at zero and choose a global batch divisible by the number of nodes. [Launch script](train_sequence_parallel.sh) · [Engine configuration](config/starrua_sequence_parallel.yaml)
 
 <details>
 <summary>How sequence parallelism changes the batch layout</summary>

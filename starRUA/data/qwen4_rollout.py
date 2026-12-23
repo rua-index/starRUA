@@ -1,6 +1,6 @@
 """Compatibility with the original Qwen4 single-trajectory dataset API."""
 
-from starRUA.train_files.qwen4.data import (
+from starRUA.train.qwen4.data import (
     ACTIVATION_OFFLOAD_THRESHOLD,
     epoch_order,
     estimated_tokens,

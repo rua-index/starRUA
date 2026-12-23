@@ -8,7 +8,7 @@ authors = [
     {name = "Jinhui Ye", email = "jinhuiyes@gmail.com"},
 ]
 description = "StarRUA: A Minimal, Scalable SFT Baseline for Open-Source Robot-Use Agents."
-version = "0.1.0"
+version = "0.2.0"
 readme = "README.md"
 requires-python = ">=3.10"
 keywords = ["robot-use agents", "robotic manipulation", "multimodal sft", "robot learning", "vlm"]
@@ -36,21 +36,17 @@ dev = [
 where = ["."]
 include = ["starRUA*"]
 exclude = [
-    "starRUA.eval_files.general_capabilities",
-    "starRUA.eval_files.general_capabilities.*",
-    "tests",
-    "tests.*",
+    "starRUA.eval.general",
+    "starRUA.eval.general.*",
     "benchmarks",
     "benchmarks.*",
 ]
 
 [tool.setuptools.package-data]
-"starRUA.train_files" = ["train_sequence_parallel.sh", "SEQUENCE_PARALLEL.md", "THROUGHPUT.md"]
-"starRUA.train_files.config" = ["*.yaml"]
-"starRUA.train_files.qwen4" = ["README.md"]
-"starRUA.train_files.agentic_mix" = ["launch_holdout.sh"]
-"starRUA.train_files.verl" = ["install.sh", "*.patch", "LICENSE", "NOTICE"]
-"starRUA.eval_files.robot_tasks" = ["PEAR-LICENSE", "PEAR-NOTICE"]
+"starRUA.train" = ["train_sequence_parallel.sh"]
+"starRUA.train.verl" = ["install.sh", "*.patch", "LICENSE", "NOTICE"]
+"starRUA.data.mix" = ["launch_holdout.sh"]
+"starRUA.eval.robot" = ["eval_robot_tasks.sh", "qwen35_9b.sh", "PEAR-LICENSE", "PEAR-NOTICE"]
 
 [tool.black]
 line-length = 121

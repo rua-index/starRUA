@@ -169,7 +169,7 @@ By default, all assistant replies and their end-of-message tokens are supervised
 
 <a name="train-from-a-larger-frozen-index"></a>
 
-For repeated runs, a frozen index can reference token IDs and supervision masks cached for the model's processor, along with the corresponding images. [Cached input and frozen indexes](starRUA/train_files/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index) · [Qwen4 data preparation](starRUA/train_files/qwen4/README.md#data-and-schedule)
+For repeated runs, a frozen index can reference token IDs and supervision masks cached for the model's processor, along with the corresponding images. [Cached input and frozen indexes](docs/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index) · [Qwen4 data preparation](docs/QWEN4.md#data-and-schedule)
 
 > #### Rollout dataset sources
 
@@ -187,7 +187,7 @@ Browse public robot datasets in the [ShareRUA dataset collection](https://huggin
 | RoboCasa365 demonstrations | 16,371 action events | 876 demonstrations with three camera views and State16 as input, and an explanation and Action12 as the target. |
 | Larger multi-source mix | 113,696 samples | Combines the 61,726-record mix, 35,599 filtered ShareRUA records and 16,371 RoboCasa365 action events. Padding fills the index to 113,728 rows. |
 
-[LIBERO evaluation results](starRUA/eval_files/robot_tasks/README.md#recorded-libero-results) · [Frozen-index preparation](starRUA/train_files/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index)
+[LIBERO evaluation results](starRUA/eval/robot/README.md#recorded-libero-results) · [Frozen-index preparation](docs/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index)
 
 </details>
 
@@ -210,14 +210,14 @@ mkdir -p playground/Checkpoints
 run_dir=$(mktemp -d "$PWD/playground/Checkpoints/starrua-libero-XXXXXXXX")
 WANDB_MODE=disabled torchrun --standalone --nproc-per-node=1 \
   --module starRUA.train \
-  --config_yaml starRUA/train_files/config/qwen35.yaml --run_root_dir "$run_dir"
+  --config_yaml configs/sft_qwen35_ddp.yaml --run_root_dir "$run_dir"
 ```
 
-The default runs one BF16 update over two rollouts with activation checkpointing and exports the model and processor to `$run_dir/agentic_rollout_sft/final_model/`. Set `--trainer.max_train_steps` for a longer run. For FP32 weights and optimizer state, add `--framework.qwenvl.load_dtype float32` and allow enough memory for a full model replica per GPU. [Training configuration](starRUA/train_files/config/qwen35.yaml)
+The default runs one BF16 update over two rollouts with activation checkpointing and exports the model and processor to `$run_dir/agentic_rollout_sft/final_model/`. Set `--trainer.max_train_steps` for a longer run. For FP32 weights and optimizer state, add `--framework.qwenvl.load_dtype float32` and allow enough memory for a full model replica per GPU. [Training configuration](configs/sft_qwen35_ddp.yaml)
 
 <a name="how-the-accelerate-update-weights-long-and-short-rollouts"></a>
 
-Each supervised next token has equal weight in an Accelerate update. The loss is normalized by the total number of supervised tokens across all GPUs and gradient accumulation steps. [SFT update](starRUA/train.py)
+Each supervised next token has equal weight in an Accelerate update. The loss is normalized by the total number of supervised tokens across all GPUs and gradient accumulation steps. [SFT update](starRUA/train/cli.py)
 
 Use the exported policy in the evaluation step below. For multi-GPU recipes and their memory and throughput measurements, see [Training efficiency](#4-training-efficiency).
 
@@ -238,18 +238,26 @@ Define what counts as success for your task, then run the policy in closed loop 
 The quick start compares the base model with checkpoints from successive SFT epochs. For robot tasks, it reports successful trials divided by completed trials. [LIBERO and general capability results](#standard-libero-results)
 
 - **Training suites.** LIBERO Goal, Spatial and Object measure success on the three suites used for SFT.
-- **Robot generalization.** LIBERO-Long covers held-out tasks. LIBERO-Plus and LIBERO-Pro introduce perturbations, while VLA-Arena and RoboLab evaluate the policy on additional robot tasks. [Robot task evaluation](starRUA/eval_files/robot_tasks/README.md)
-- **General capabilities.** GSM8K measures mathematical reasoning, and MMLU-Pro tests knowledge and reasoning across subjects. RealWorldQA and ERQA measure visual and embodied reasoning. [General capabilities evaluation](starRUA/eval_files/general_capabilities/README.md)
+- **Robot generalization.** LIBERO-Long covers held-out tasks. LIBERO-Plus and LIBERO-Pro introduce perturbations, while VLA-Arena and RoboLab evaluate the policy on additional robot tasks. [Robot task evaluation](starRUA/eval/robot/README.md)
+- **General capabilities.** GSM8K measures mathematical reasoning, and MMLU-Pro tests knowledge and reasoning across subjects. RealWorldQA and ERQA measure visual and embodied reasoning. [General capabilities evaluation](starRUA/eval/general/README.md)
 
 > #### Inspect one LIBERO action
 
-To inspect one decision, run the following command from the repository root after the single-GPU example above. It uses the exported checkpoint, executes one action in LIBERO and writes the model response and parsed command to `$run_dir/libero-smoke/episodes.jsonl`. [Simulator and renderer setup](starRUA/eval_files/robot_tasks/README.md#evaluate-a-starrua-checkpoint-on-libero)
+To inspect one decision, run the following command from the repository root after the single-GPU example above. It uses the exported checkpoint, executes one action in LIBERO and writes the model response and parsed command to `$run_dir/libero-smoke/episodes.jsonl`. [Simulator and renderer setup](starRUA/eval/robot/README.md#evaluate-a-starrua-checkpoint-on-libero)
 
 ```bash
+# Option A: evaluate against a hosted OpenAI-compatible VLM service (vLLM / SGLang / API)
+VLM_BASE_URL="http://127.0.0.1:8000/v1" MODEL="Qwen3.5-9B" RUN="$run_dir/libero-smoke" \
+  bash starRUA/eval/robot/eval_robot_tasks.sh libero \
+  --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
+
+# Option B: evaluate a local Hugging Face checkpoint directly
 MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
-  bash starRUA/eval_files/robot_tasks/eval_robot_tasks.sh libero \
+  bash starRUA/eval/robot/eval_robot_tasks.sh libero \
   --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
 ```
+
+[OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py)
 
 </details>
 
@@ -257,13 +265,13 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
 
 ### Training backends
 
-StarRUA uses the same training entry point for these recipes. The YAML selects the training loop through its `backend` field. [Training entry point](starRUA/train.py)
+StarRUA uses the same training entry point for these recipes. The YAML selects the training loop through its `backend` field. [Training entry point](starRUA/train/cli.py)
 
 | Recipe | How the GPUs are used | Measurements |
 | --- | --- | --- |
-| [`backend: accelerate`](starRUA/train_files/config/qwen35.yaml) | Each GPU holds a model replica and processes its own rollouts. Gradient accumulation increases the effective batch. | [DDP and verl on the same 512 trajectories](starRUA/train_files/THROUGHPUT.md#throughput-on-the-same-512-trajectories) |
-| [`backend: verl`](starRUA/train_files/config/starrua_sequence_parallel.yaml) | FSDP2 shards model state. With Ulysses enabled, a group of GPUs also shares each input sequence. | [Sequence length and memory limits](starRUA/train_files/THROUGHPUT.md#what-fits-when-trajectories-approach-the-length-limit) |
-| [`backend: qwen4_fsdp2`](starRUA/train_files/config/qwen4.yaml) | The [native FSDP2](starRUA/train_files/config/qwen4.yaml) and [verl FSDP2](starRUA/train_files/config/qwen4_verl.yaml) recipes handle the large N-gram embedding and CPU offload differently. | [Eight-GPU MoE comparison](starRUA/train_files/THROUGHPUT.md#scaling-to-a-moe-backbone) |
+| [`backend: accelerate`](configs/sft_qwen35_ddp.yaml) | Each GPU holds a model replica and processes its own rollouts. Gradient accumulation increases the effective batch. | [DDP and verl on the same 512 trajectories](docs/THROUGHPUT.md#throughput-on-the-same-512-trajectories) |
+| [`backend: verl`](configs/sft_qwen35_sp.yaml) | FSDP2 shards model state. With Ulysses enabled, a group of GPUs also shares each input sequence. | [Sequence length and memory limits](docs/THROUGHPUT.md#what-fits-when-trajectories-approach-the-length-limit) |
+| [`backend: qwen4_fsdp2`](configs/sft_qwen4_fsdp2.yaml) | The [native FSDP2](configs/sft_qwen4_fsdp2.yaml) and [verl FSDP2](configs/sft_qwen4_verl.yaml) recipes handle the large N-gram embedding and CPU offload differently. | [Eight-GPU MoE comparison](docs/THROUGHPUT.md#scaling-to-a-moe-backbone) |
 
 ### Two-GPU throughput on LIBERO rollouts
 
@@ -288,7 +296,7 @@ mkdir -p playground/Checkpoints
 run_dir=$(mktemp -d playground/Checkpoints/starrua-XXXXXXXX)
 CUDA_VISIBLE_DEVICES=0,1 WANDB_MODE=disabled torchrun --standalone --nproc-per-node=2 \
   --module starRUA.train \
-  --config_yaml starRUA/train_files/config/qwen35.yaml \
+  --config_yaml configs/sft_qwen35_ddp.yaml \
   --trainer.max_train_steps 2 --run_root_dir "$run_dir"
 ```
 
@@ -308,7 +316,7 @@ On eight H200 GPUs, each Qwen3.5-9B recipe processed the same 512 trajectories (
 | verl FSDP2 + Ulysses SP2 | 64 | 10,236 | 63.9 | 540.0 |
 | verl FSDP2 + Ulysses SP2 | 128 | 10,413 | 101.2 | 919.5 |
 
-With verl SP2, doubling the batch from 64 to 128 increased throughput by 1.7% and used an additional 379.5 GiB of host memory. [Full throughput report and launch settings](starRUA/train_files/THROUGHPUT.md#throughput-on-the-same-512-trajectories)
+With verl SP2, doubling the batch from 64 to 128 increased throughput by 1.7% and used an additional 379.5 GiB of host memory. [Full throughput report and launch settings](docs/THROUGHPUT.md#throughput-on-the-same-512-trajectories)
 
 ### Long-trajectory SFT with StarRUA
 
@@ -320,4 +328,4 @@ With verl FSDP2 and Ulysses SP2, two H200 GPUs share each trajectory along the s
 | Two raw JSONL rollouts, 28 camera frames | 29,629 | 87.70 | 90.94 |
 | One complete trajectory, 66 camera frames | 152,696 | 87.70 | 92.46 |
 
-[Long-trajectory validation](starRUA/train_files/SEQUENCE_PARALLEL.md#two-gpu-validation-on-h200-gpus) · [Launch on multiple nodes](starRUA/train_files/SEQUENCE_PARALLEL.md#run-sequence-parallel-sft-on-multiple-nodes)
+[Long-trajectory validation](docs/SEQUENCE_PARALLEL.md#two-gpu-validation-on-h200-gpus) · [Launch on multiple nodes](docs/SEQUENCE_PARALLEL.md#run-sequence-parallel-sft-on-multiple-nodes)

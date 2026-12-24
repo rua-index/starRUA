@@ -1,4 +1,13 @@
-# StarRUA: A Minimal, Scalable SFT Baseline for Open-Source Robot-Use Agents
+<p align="center">
+  <img src="assets/logo.svg" alt="StarRUA Logo" width="11%">
+</p>
+<h1 align="center">StarRUA: A Minimal, Scalable SFT Baseline for Open-Source Robot-Use Agents</h1>
+
+<p align="center">
+  <a href="https://github.com/rua-index/starRUA"><img src="https://img.shields.io/badge/GitHub-rua--index%2FstarRUA-2563EB?style=for-the-badge&logo=github" alt="GitHub"></a>
+  <a href="https://huggingface.co/shareRUA"><img src="https://img.shields.io/badge/HuggingFace-shareRUA-F97316?style=for-the-badge&logo=huggingface" alt="shareRUA on Hugging Face"></a>
+  <a href="https://github.com/starVLA/starVLA"><img src="https://img.shields.io/badge/Spun%20out%20from-StarVLA-0D9488?style=for-the-badge" alt="StarVLA"></a>
+</p>
 
 StarRUA is a minimal, scalable supervised fine-tuning (SFT) codebase for multi-turn robot control (originally spun out from [StarVLA](https://github.com/starVLA/starVLA)). Given a task, current camera views and feedback from earlier actions, a vision-language model learns to explain its next move and generate a command the robot can execute.
 
@@ -18,7 +27,7 @@ Click any step below to inspect its standalone animation (the overview above aut
 </details>
 
 <details>
-<summary><strong>02 · Toy Quick Start (Train)</strong> — compact 3-suite LIBERO (<code>4,147</code> trajectories) trained in <strong>2 GPUs × 2h 40m (≈ 5 GPU-h)</strong> with <code>Accelerate DDP</code> (<code>2.38×</code> faster), or up to <code>152K</code> tokens / <code>66</code> frames with <code>verl FSDP2 + SP2</code></summary>
+<summary><strong>02 · Toy Quick Start (Train)</strong> — compact 3-suite LIBERO (<code>4,147</code> trajectories) trained end-to-end with <code>verl FSDP2 + Ulysses SP</code>, scaling up to <code>152K</code> tokens / <code>66</code> frames</summary>
 <p align="center"><img src="assets/starrua-02-quickstart.gif" alt="Step 02: Compact LIBERO toy set trains a baseline agent in 5 GPU-hours."></p>
 </details>
 

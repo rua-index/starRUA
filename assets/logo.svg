@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="soloBlueTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="soloTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <linearGradient id="soloOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="55%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <filter id="soloShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="4" dy="8" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <!-- No-box standalone emblem inheriting StarVLA's Star-A geometry in RUA palette -->
+  <g filter="url(#soloShadow)">
+    <path d="M 64 434
+             L 220 68
+             C 228 48, 258 48, 266 68
+             L 336 238
+             L 440 202
+             C 452 198, 458 212, 446 220
+             C 324 276, 194 350, 82 444
+             C 70 452, 58 446, 64 434 Z
+             M 200 286
+             L 282 258
+             L 244 156 Z"
+          fill="url(#soloBlueTeal)" fill-rule="evenodd"/>
+
+    <path d="M 268 372
+             Q 324 328, 370 300
+             Q 380 295, 384 306
+             L 422 436
+             C 425 448, 410 458, 398 450 Z"
+          fill="url(#soloTeal)"/>
+
+    <!-- Orange 4-point RUA star -->
+    <path d="M 398 66
+             C 405 110, 419 124, 464 132
+             C 419 140, 405 154, 398 198
+             C 391 154, 377 140, 332 132
+             C 377 124, 391 110, 398 66 Z"
+          fill="url(#soloOrange)"/>
+  </g>
+</svg>

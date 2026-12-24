@@ -4,14 +4,23 @@ set -euo pipefail
 
 usage() {
     echo "Usage: eval_robot_tasks.sh {libero|libero_plus|libero_pro} [--backend starvla|pear] [arguments...]"
-    echo "       eval_robot_tasks.sh {vla_arena|metaworld|simpler_env|calvin|robocasa365} [arguments...]"
+    echo "       eval_robot_tasks.sh {vla_arena|metaworld|simpler_env|calvin|robocasa365|robotwin|domino|robodojo|behavior|robocasa_tabletop|simple|humano|evodexbench|vln_ce} [arguments...]"
     echo "       eval_robot_tasks.sh starroboeval [arguments...]"
-    echo "       eval_robot_tasks.sh {robodojo|robolab} [Hydra overrides...]"
+    echo "       eval_robot_tasks.sh {robodojo|robolab} --backend pear [Hydra overrides...]"
 }
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
-    libero|libero_plus|libero_pro|robodojo|robolab) benchmark=$1; shift ;;
-    vla_arena|metaworld|simpler_env|calvin|robocasa365)
+    libero|libero_plus|libero_pro|robolab) benchmark=$1; shift ;;
+    robodojo)
+        benchmark=$1; shift
+        if [[ ${1:-} != --backend ]]; then
+            script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+            repo=$(cd "$script_dir/../../.." && pwd -P)
+            export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
+            exec "${SIM_PYTHON:-python}" -m starRUA.eval.robot --benchmark robodojo "$@"
+        fi
+        ;;
+    vla_arena|metaworld|simpler_env|calvin|robocasa365|robotwin|domino|behavior|robocasa_tabletop|simple|humano|evodexbench|vln_ce)
         benchmark=$1; shift
         script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
         repo=$(cd "$script_dir/../../.." && pwd -P)

@@ -23,6 +23,15 @@ BENCHMARK_ADAPTERS: dict[str, tuple[str, str]] = {
     "simpler_env": ("SimplerEnv/rua_adapter.py", "SimplerEnvAdapter"),
     "calvin": ("calvin/rua_adapter.py", "CalvinAdapter"),
     "robocasa365": ("Robocasa_365/rua_adapter.py", "RoboCasa365Adapter"),
+    "robotwin": ("Robotwin/rua_adapter.py", "RoboTwinAdapter"),
+    "domino": ("DOMINO/rua_adapter.py", "DominoAdapter"),
+    "robodojo": ("RoboDojo/rua_adapter.py", "RoboDojoAdapter"),
+    "behavior": ("Behavior/rua_adapter.py", "BehaviorAdapter"),
+    "robocasa_tabletop": ("Robocasa_tabletop/rua_adapter.py", "RoboCasaTabletopAdapter"),
+    "simple": ("SIMPLE/rua_adapter.py", "SimpleHumanoidAdapter"),
+    "humano": ("HUMANO/rua_adapter.py", "HumanoAdapter"),
+    "evodexbench": ("EvoDexBench/rua_adapter.py", "EvoDexBenchAdapter"),
+    "vln_ce": ("VLN-CE/rua_adapter.py", "VLNCeAdapter"),
 }
 
 
@@ -84,6 +93,43 @@ class _DummyEnv:
                 "video.robot0_agentview_left": self._frame((50, 100, 150)),
                 "video.robot0_agentview_right": self._frame((150, 100, 50)),
                 "video.robot0_eye_in_hand": self._frame((100, 150, 50)),
+            }
+        if self.benchmark in {"robotwin", "domino", "robodojo"}:
+            return {
+                "qpos": np.zeros(14, dtype=np.float64),
+                "head_camera": self._frame((60, 90, 180)),
+                "left_camera": self._frame((90, 180, 60)),
+                "right_camera": self._frame((180, 90, 60)),
+            }
+        if self.benchmark == "behavior":
+            return {
+                "robot_r1::proprio": np.zeros(23, dtype=np.float64),
+                "robot_r1:zed_link:head::rgb": self._frame((80, 120, 160)),
+                "robot_r1:left_wrist::rgb": self._frame((120, 160, 80)),
+                "robot_r1:right_wrist::rgb": self._frame((160, 80, 120)),
+            }
+        if self.benchmark == "robocasa_tabletop":
+            return {
+                "state.left_arm": np.zeros(7, dtype=np.float64),
+                "state.left_hand": np.zeros(6, dtype=np.float64),
+                "state.right_arm": np.zeros(7, dtype=np.float64),
+                "state.right_hand": np.zeros(6, dtype=np.float64),
+                "state.waist": np.zeros(3, dtype=np.float64),
+                "video.ego_view": self._frame((100, 130, 170)),
+            }
+        if self.benchmark in {"simple", "humano"}:
+            return {"state": np.zeros(20, dtype=np.float64), "ego": self._frame((110, 140, 90))}
+        if self.benchmark == "evodexbench":
+            return {
+                "state": np.zeros(12, dtype=np.float64),
+                "front": self._frame((130, 90, 150)),
+                "wrist": self._frame((90, 150, 130)),
+            }
+        if self.benchmark == "vln_ce":
+            return {
+                "gps": np.array([self.steps * 0.25, 0.0], dtype=np.float64),
+                "compass": np.array([0.0], dtype=np.float64),
+                "rgb": self._frame((140, 120, 100)),
             }
         # vla_arena / robosuite-like fallback
         return {
@@ -370,7 +416,12 @@ def main():
         elif args.benchmark == "robocasa365":
             records = _run_robocasa365(args, adapter, predict)
         else:
-            parser.error(f"Unhandled benchmark {args.benchmark!r}")
+            raise SystemExit(
+                f"Direct simulator launcher for {args.benchmark!r} requires its native runtime or starRoboEval. "
+                "Run with --dry-run-dummy to verify VLM integration, pass a simulator env into "
+                "run_rua_episode(adapter, env, ...), or connect to starRoboEval via "
+                f"`bash starRUA/eval/robot/eval_robot_tasks.sh starroboeval --benchmark {args.benchmark} ...`."
+            )
 
     summary = write_summary(
         args.run,

@@ -142,8 +142,6 @@ Base denotes the model before trajectory SFT. Numbered epochs show checkpoints t
 
 Start with trajectories from your robot and choose evaluation tasks that reflect what you want the policy to do. The commands below illustrate the workflow with LIBERO.
 
-> **Contribute rollout data to ShareRUA:** We welcome the community to open-source and contribute multi-turn robot rollout datasets (simulation or real-world) to [rua-index/shareRUA](https://github.com/rua-index/shareRUA) and the [ShareRUA Hugging Face hub](https://huggingface.co/shareRUA).
-
 <details>
 <summary><strong>1. Collect SFT data</strong></summary>
 
@@ -275,6 +273,12 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
 [VLM server launcher](scripts/serve_vlm.sh) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Standalone benchmarks](benchmarks/README.md) · [starRoboEval 14-benchmark bridge](starRUA/eval/robot/starroboeval.py)
 
 </details>
+
+
+
+
+> **Contribute rollout data to ShareRUA:** We welcome the community to open-source and contribute multi-turn robot rollout datasets (simulation or real-world) to [rua-index/shareRUA](https://github.com/rua-index/shareRUA) and the [ShareRUA Hugging Face hub](https://huggingface.co/shareRUA).
+
 
 ## 4. Training efficiency
 

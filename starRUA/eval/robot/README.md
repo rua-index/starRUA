@@ -56,7 +56,7 @@ TP_SIZE=1 MAX_MODEL_LEN=65536 MAX_IMAGES=128 \
     bash scripts/serve_vlm.sh vllm ./checkpoints/final_model
 ```
 
-Then run any benchmark adapter from its simulator environment against `VLM_BASE_URL` via [cli.py](cli.py) and [runner.py](runner.py). Each benchmark keeps its own adapter under `benchmarks/<Benchmark>/rua_adapter.py`: `vla_arena`, `metaworld`, `simpler_env`, `calvin`, and `robocasa365` (in addition to `libero`, `libero_plus`, and `libero_pro`).
+Then run any benchmark adapter from its simulator environment against `VLM_BASE_URL` via [cli.py](cli.py) and [runner.py](runner.py). All 16 benchmarks keep their own adapters under [benchmarks/](../../../benchmarks/README.md) (`libero`, `libero_plus`, `libero_pro`, `vla_arena`, `metaworld`, `simpler_env`, `calvin`, `robocasa365`, `robocasa_tabletop`, `robotwin`, `domino`, `robodojo`, `behavior`, `simple`, `humano`, `evodexbench`, `vln_ce`).
 
 ```bash
 export VLM_BASE_URL=http://127.0.0.1:8000/v1

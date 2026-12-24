@@ -4,11 +4,19 @@ set -euo pipefail
 
 usage() {
     echo "Usage: eval_robot_tasks.sh {libero|libero_plus|libero_pro} [--backend starvla|pear] [arguments...]"
+    echo "       eval_robot_tasks.sh {vla_arena|metaworld|simpler_env|calvin|robocasa365} [arguments...]"
     echo "       eval_robot_tasks.sh {robodojo|robolab} [Hydra overrides...]"
 }
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
     libero|libero_plus|libero_pro|robodojo|robolab) benchmark=$1; shift ;;
+    vla_arena|metaworld|simpler_env|calvin|robocasa365)
+        benchmark=$1; shift
+        script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+        repo=$(cd "$script_dir/../../.." && pwd -P)
+        export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
+        exec "${SIM_PYTHON:-${LIBERO_PYTHON:-python}}" -m starRUA.eval.robot.eval_benchmark --benchmark "$benchmark" "$@"
+        ;;
     *) usage >&2; exit 2 ;;
 esac
 

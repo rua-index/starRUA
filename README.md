@@ -246,7 +246,10 @@ The quick start compares the base model with checkpoints from successive SFT epo
 To inspect one decision, run the following command from the repository root after the single-GPU example above. It uses the exported checkpoint, executes one action in LIBERO and writes the model response and parsed command to `$run_dir/libero-smoke/episodes.jsonl`. [Simulator and renderer setup](starRUA/eval/robot/README.md#evaluate-a-starrua-checkpoint-on-libero)
 
 ```bash
-# Option A: evaluate against a hosted OpenAI-compatible VLM service (vLLM / SGLang / API)
+# Serve a checkpoint with vLLM or SGLang (run on your GPU host)
+bash scripts/serve_vlm.sh vllm "$run_dir/agentic_rollout_sft/final_model"
+
+# Option A: evaluate against the OpenAI-compatible VLM service (LIBERO or other RUA adapters)
 VLM_BASE_URL="http://127.0.0.1:8000/v1" MODEL="Qwen3.5-9B" RUN="$run_dir/libero-smoke" \
   bash starRUA/eval/robot/eval_robot_tasks.sh libero \
   --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
@@ -257,7 +260,7 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
   --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
 ```
 
-[OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py)
+[VLM server launcher](scripts/serve_vlm.sh) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Multi-benchmark runner](starRUA/eval/robot/eval_benchmark.py)
 
 </details>
 

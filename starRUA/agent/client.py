@@ -1,6 +1,7 @@
 """OpenAI-compatible VLM service client (vLLM / SGLang / remote APIs) for StarRUA."""
 
 import base64
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 import io
 import json
@@ -48,6 +49,29 @@ def _extract_response_text(choice: dict) -> str:
     return content
 
 
+def _models_endpoint(base_url: str) -> str:
+    url = base_url.rstrip("/")
+    if url.endswith("/chat/completions"):
+        url = url[: -len("/chat/completions")]
+    return f"{url}/models"
+
+
+def list_service_models(base_url: str, *, api_key: str | None = None, timeout: float = 15.0) -> list[str]:
+    """Query `/v1/models` on an OpenAI-compatible VLM server and return advertised model IDs."""
+    key = api_key or os.environ.get("VLM_API_KEY") or os.environ.get("OPENAI_API_KEY") or "EMPTY"
+    request = urllib.request.Request(
+        _models_endpoint(base_url),
+        headers={"Authorization": f"Bearer {key}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Failed to query VLM service models at {base_url}: {exc}") from exc
+    return [entry["id"] for entry in payload.get("data", []) if isinstance(entry, dict) and "id" in entry]
+
+
 class OpenAIVLMPolicy:
     """Multi-turn robot policy backed by an OpenAI-compatible `/v1/chat/completions` VLM service."""
 
@@ -66,6 +90,9 @@ class OpenAIVLMPolicy:
         timeout: float = 180.0,
         image_format: str = "jpeg",
         validator=None,
+        camera_descriptions: Mapping[str, str] | None = None,
+        camera_names: Sequence[str] | None = None,
+        extra_env_notes: Sequence[str] = (),
     ):
         if max_new_tokens < 1:
             raise ValueError("max_new_tokens must be positive")
@@ -83,12 +110,35 @@ class OpenAIVLMPolicy:
         self.timeout = float(timeout)
         self.image_format = image_format
         self.validator = validator
+        self.default_camera_descriptions = dict(camera_descriptions) if camera_descriptions is not None else None
+        if camera_names is not None:
+            self.camera_names = tuple(camera_names)
+        elif camera_descriptions is not None:
+            self.camera_names = tuple(camera_descriptions.keys())
+        else:
+            self.camera_names = ("agentview", "wrist")
+        self.default_extra_env_notes = tuple(extra_env_notes)
         self.messages: list[dict] = []
 
-    def reset(self, instruction: str, *, standard_camera: bool = True) -> None:
-        self.messages = [
-            {"role": "system", "content": build_system_prompt(instruction, standard_camera=standard_camera)}
-        ]
+    def reset(
+        self,
+        instruction: str,
+        *,
+        standard_camera: bool = True,
+        camera_descriptions: Mapping[str, str] | None = None,
+        extra_env_notes: Sequence[str] | None = None,
+    ) -> None:
+        descriptions = self.default_camera_descriptions if camera_descriptions is None else camera_descriptions
+        notes = self.default_extra_env_notes if extra_env_notes is None else extra_env_notes
+        if descriptions is not None:
+            self.camera_names = tuple(descriptions.keys())
+        prompt = build_system_prompt(
+            instruction,
+            standard_camera=standard_camera,
+            camera_descriptions=descriptions,
+            extra_env_notes=notes,
+        )
+        self.messages = [{"role": "system", "content": prompt}]
 
     def _post_completion(self, payload: dict) -> dict:
         data = json.dumps(payload, allow_nan=False).encode("utf-8")
@@ -107,15 +157,22 @@ class OpenAIVLMPolicy:
         except urllib.error.URLError as exc:
             raise RuntimeError(f"Failed to reach VLM service at {self.endpoint}: {exc.reason}") from exc
 
-    def act(self, state, *frames, camera_names=("agentview", "wrist")):
+    def _normalize_named_frames(self, frames, camera_names: Sequence[str] | None) -> list[tuple[str, object]]:
+        if len(frames) == 1 and isinstance(frames[0], Mapping):
+            return list(frames[0].items())
+        names = tuple(camera_names) if camera_names is not None else self.camera_names
+        if len(frames) != len(names):
+            raise ValueError(f"Expected {len(names)} frames ({names}), got {len(frames)}")
+        return list(zip(names, frames))
+
+    def act(self, state, *frames, camera_names: Sequence[str] | None = None):
         """Send current state + camera frames to the VLM service and parse the next action."""
         if not self.messages:
             raise RuntimeError("Call reset(instruction) before starting a trial")
-        if len(frames) != len(camera_names):
-            raise ValueError(f"Expected {len(camera_names)} frames ({camera_names}), got {len(frames)}")
 
+        named_frames = self._normalize_named_frames(frames, camera_names)
         blocks = [{"type": "text", "text": json.dumps(state, allow_nan=False) + "\n\n" + REMINDER}]
-        for name, frame in zip(camera_names, frames):
+        for name, frame in named_frames:
             url = _encode_image_data_url(frame, image_format=self.image_format)
             blocks.append({"type": "text", "text": f"[{name}]"})
             blocks.append({"type": "image_url", "image_url": {"url": url}})
@@ -159,6 +216,9 @@ def open_vlm_service_policy(
     timeout: float = 180.0,
     image_format: str = "jpeg",
     validator=None,
+    camera_descriptions: Mapping[str, str] | None = None,
+    camera_names: Sequence[str] | None = None,
+    extra_env_notes: Sequence[str] = (),
 ):
     """Expose an `OpenAIVLMPolicy` with the same `predict(state, views, instruction)` interface as `open_policy`."""
     policy = OpenAIVLMPolicy(
@@ -171,13 +231,32 @@ def open_vlm_service_policy(
         timeout=timeout,
         image_format=image_format,
         validator=validator,
+        camera_descriptions=camera_descriptions,
+        camera_names=camera_names,
+        extra_env_notes=extra_env_notes,
     )
 
-    def predict(state, views, instruction, *, standard_camera=True):
+    def predict(
+        state,
+        views,
+        instruction,
+        *,
+        standard_camera=True,
+        camera_descriptions=None,
+        extra_env_notes=None,
+    ):
         if instruction is not None:
-            policy.reset(instruction, standard_camera=standard_camera)
+            policy.reset(
+                instruction,
+                standard_camera=standard_camera,
+                camera_descriptions=camera_descriptions,
+                extra_env_notes=extra_env_notes,
+            )
         try:
-            response, action = policy.act(state, *views)
+            if isinstance(views, Mapping):
+                response, action = policy.act(state, views)
+            else:
+                response, action = policy.act(state, *views)
             return {"response": response, "action": action}
         except InvalidResponse as error:
             return {"stop_reason": error.stop_reason, "error": str(error), "response": error.response}

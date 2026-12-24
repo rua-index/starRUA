@@ -46,6 +46,34 @@ LIBERO_PYTHON="$PRO_PYTHON" LIBERO_CONFIG_PATH="$PRO_CONFIG" RUN=./results/starr
 - **Pro.** A case is identified by suite, perturbation, task and trial. Select `none`, `lan`, `object`, `swap` or `task` with `--perturbation`. Language and task variants use the instruction from their perturbed BDDL. The full selection has 10,000 trials, including 2,000 original tasks. Use `--perturbation lan,object,swap,task` to select the 8,000 perturbed trials.
 - **Outputs.** Each episode records its benchmark, suite, category or perturbation, task ID and trial ID. The summary also breaks down success by `by_category` for Plus and `by_perturbation` for Pro. Both accept matching JSON manifests via `--episodes`. Use a fresh `RUN` for each evaluation.
 
+## Multi-benchmark evaluation with a VLM service
+
+Serve any RUA checkpoint with vLLM or SGLang using [serve_vlm.sh](../../../scripts/serve_vlm.sh):
+
+```bash
+# GPU host (supports vllm or sglang)
+TP_SIZE=1 MAX_MODEL_LEN=65536 MAX_IMAGES=128 \
+    bash scripts/serve_vlm.sh vllm ./checkpoints/final_model
+```
+
+Then run any benchmark adapter from its simulator environment against `VLM_BASE_URL` via [eval_benchmark.py](eval_benchmark.py) and [runner.py](runner.py). Supported adapters: `vla_arena`, `metaworld`, `simpler_env`, `calvin`, and `robocasa365` (in addition to `libero`, `libero_plus`, and `libero_pro`).
+
+```bash
+export VLM_BASE_URL=http://127.0.0.1:8000/v1
+export MODEL=Qwen3.5-9B
+
+# Real simulator evaluation (run inside the benchmark's simulator environment)
+RUN=./results/metaworld bash starRUA/eval/robot/eval_robot_tasks.sh metaworld --suite easy --episodes-per-task 2
+RUN=./results/vla_arena bash starRUA/eval/robot/eval_robot_tasks.sh vla_arena --suite safety_static_obstacles --level 0
+RUN=./results/simpler   bash starRUA/eval/robot/eval_robot_tasks.sh simpler_env --suite widowx_spoon_on_towel --policy-setup widowx_bridge
+RUN=./results/robocasa  bash starRUA/eval/robot/eval_robot_tasks.sh robocasa365 --suite robocasa/OpenDrawer
+
+# Verify VLM service + prompt/JSON parsing without installing a simulator
+RUN=./results/dryrun bash starRUA/eval/robot/eval_robot_tasks.sh metaworld --dry-run-dummy --check-service
+```
+
+[VLM server launcher](../../../scripts/serve_vlm.sh) · [Generic runner](runner.py) · [Adapter registry](adapters/__init__.py)
+
 ## Replay an archived evaluation
 
 To reproduce a historical LIBERO score in its archived Ray environment, use the run's model, episode manifest and decoding settings. Pass `--backend pear` immediately after `libero`, `libero_plus` or `libero_pro` to select the historical rollout protocol. For RoboDojo and RoboLab this is the default protocol. The launcher reads `PEAR_ROOT`, `WORK_DIR`, `MODEL` and `RUN` from that environment and accepts `EPISODES` for an explicit manifest. [Launcher](eval_robot_tasks.sh) · [Archived 9B model profile](qwen35_9b.sh)

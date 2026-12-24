@@ -1,0 +1,368 @@
+"""Unified CLI to evaluate any OpenAI-compatible VLM service across StarRUA robot adapters."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from starRUA.agent.client import list_service_models, open_vlm_service_policy
+from starRUA.eval.robot.adapters import ADAPTER_CLASSES, get_adapter
+from starRUA.eval.robot.runner import append_episode_record, run_rua_episode, write_summary
+
+
+class _DummyEnv:
+    """Pure-Python synthetic environment for testing VLM prompt/action flow without a simulator."""
+
+    def __init__(self, benchmark: str):
+        self.benchmark = benchmark
+        self.steps = 0
+        self.pos = np.array([0.0, 0.0, 0.2], dtype=np.float64)
+        self.euler = np.zeros(3, dtype=np.float64)
+        self.gripper = 0.08
+        self.base_pos = np.zeros(3, dtype=np.float64)
+        self.action_space = type(
+            "Box", (), {"low": -np.ones(4, dtype=np.float32), "high": np.ones(4, dtype=np.float32)}
+        )()
+
+    def _frame(self, color: tuple[int, int, int]) -> np.ndarray:
+        frame = np.zeros((64, 64, 3), dtype=np.uint8)
+        frame[:, :] = color
+        return frame
+
+    def render(self) -> np.ndarray:
+        return self._frame((40, 120, 200))
+
+    def initial_obs(self) -> Any:
+        if self.benchmark == "metaworld":
+            return np.array([self.pos[0], self.pos[1], self.pos[2], self.gripper / 0.08], dtype=np.float64)
+        if self.benchmark == "simpler_env":
+            return {
+                "rgb": self._frame((60, 140, 80)),
+                "extra": {"tcp_pose": np.array([*self.pos, 1.0, 0.0, 0.0, 0.0], dtype=np.float64)},
+                "agent": {"qpos": np.array([self.gripper / 2.0, -self.gripper / 2.0], dtype=np.float64)},
+            }
+        if self.benchmark == "calvin":
+            robot_obs = np.zeros(15, dtype=np.float64)
+            robot_obs[0:3] = self.pos
+            robot_obs[3:6] = self.euler
+            robot_obs[6] = self.gripper
+            return {
+                "robot_obs": robot_obs,
+                "rgb_obs": {"rgb_static": self._frame((100, 90, 180)), "rgb_gripper": self._frame((180, 90, 100))},
+            }
+        if self.benchmark == "robocasa365":
+            return {
+                "state.base_position": self.base_pos.copy(),
+                "state.base_rotation": np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64),
+                "state.end_effector_position_relative": self.pos.copy(),
+                "state.end_effector_rotation_relative": np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64),
+                "state.gripper_qpos": np.array([self.gripper / 2.0, -self.gripper / 2.0], dtype=np.float64),
+                "video.robot0_agentview_left": self._frame((50, 100, 150)),
+                "video.robot0_agentview_right": self._frame((150, 100, 50)),
+                "video.robot0_eye_in_hand": self._frame((100, 150, 50)),
+            }
+        # vla_arena / robosuite-like fallback
+        return {
+            "agentview_image": self._frame((70, 70, 160)),
+            "robot0_eye_in_hand_image": self._frame((160, 70, 70)),
+            "robot0_eef_pos": self.pos.copy(),
+            "robot0_eef_quat": np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float64),
+            "robot0_gripper_qpos": np.array([self.gripper / 2.0, -self.gripper / 2.0], dtype=np.float64),
+        }
+
+    def step(self, action):
+        arr = np.asarray(action, dtype=np.float64).reshape(-1)
+        self.steps += 1
+        if arr.size >= 3:
+            self.pos += arr[:3] * 0.01
+        if self.benchmark == "metaworld":
+            return self.initial_obs(), 0.0, False, False, {"success": int(self.steps >= 3)}
+        return self.initial_obs(), 0.0, False, {"success": bool(self.steps >= 3)}
+
+
+def _run_metaworld(args, adapter, predict) -> list[dict]:
+    import gymnasium as gym
+    import metaworld  # noqa: F401
+
+    from starRUA.eval.robot.adapters.metaworld import MT50_TASKS
+
+    selected_levels = {s.strip().lower() for s in (args.suite or "easy,medium,hard,very_hard").split(",") if s.strip()}
+    tasks = [t for t in MT50_TASKS if t[3] in selected_levels]
+    if args.max_tasks:
+        tasks = tasks[: args.max_tasks]
+
+    envs = gym.make_vec(
+        "Meta-World/MT50",
+        vector_strategy="sync",
+        seed=args.seed,
+        render_mode="rgb_array",
+        camera_name=adapter.camera_name,
+    )
+    records = []
+    try:
+        for task_idx, slug, prompt, level in tasks:
+            sub_env = envs.envs[task_idx]
+            for trial_id in range(args.episodes_per_task):
+                obs, _ = sub_env.reset(seed=args.seed + trial_id)
+                record = run_rua_episode(
+                    adapter,
+                    sub_env,
+                    obs,
+                    prompt,
+                    predict,
+                    max_steps=args.max_steps,
+                    max_turns=args.max_turns,
+                )
+                record.update(suite=level, task_id=task_idx, task=slug, trial_id=trial_id)
+                append_episode_record(args.run, record)
+                records.append(record)
+    finally:
+        envs.close()
+    return records
+
+
+def _run_vla_arena(args, adapter, predict) -> list[dict]:
+    from starRUA.eval.robot.adapters.vla_arena import VLA_ARENA_SUITES
+
+    suites = list(VLA_ARENA_SUITES) if args.suite in (None, "all") else [s.strip() for s in args.suite.split(",")]
+    records = []
+    for suite_name in suites:
+        tasks = adapter.load_suite_tasks(suite_name, level=args.level)
+        if args.max_tasks:
+            tasks = tasks[: args.max_tasks]
+        for task_id, task, init_states in tasks:
+            env = adapter.make_env(task)
+            try:
+                num_trials = (
+                    min(args.episodes_per_task, len(init_states)) if init_states is not None else args.episodes_per_task
+                )
+                for trial_id in range(num_trials):
+                    state = init_states[trial_id] if init_states is not None else None
+                    obs = adapter.reset_env(env, state)
+                    record = run_rua_episode(
+                        adapter,
+                        env,
+                        obs,
+                        task.language,
+                        predict,
+                        max_steps=args.max_steps or (600 if suite_name == "long_horizon" and args.level >= 1 else 300),
+                        max_turns=args.max_turns,
+                    )
+                    record.update(suite=suite_name, level=args.level, task_id=task_id, trial_id=trial_id)
+                    append_episode_record(args.run, record)
+                    records.append(record)
+            finally:
+                env.close()
+    return records
+
+
+def _run_robocasa365(args, adapter, predict) -> list[dict]:
+    import gymnasium as gym
+    import robocasa  # noqa: F401
+    import robocasa.wrappers.gym_wrapper  # noqa: F401
+
+    env_name = args.suite or "robocasa/OpenDrawer"
+    env = gym.make(env_name, enable_render=True, split="target")
+    records = []
+    try:
+        for trial_id in range(args.episodes_per_task):
+            obs, _ = env.reset(seed=args.seed + trial_id)
+            instruction = obs.get("annotation.human.task_description", env_name.split("/")[-1])
+            if isinstance(instruction, (list, tuple)):
+                instruction = instruction[0]
+            record = run_rua_episode(
+                adapter,
+                env,
+                obs,
+                str(instruction),
+                predict,
+                max_steps=args.max_steps,
+                max_turns=args.max_turns,
+            )
+            record.update(suite=env_name, trial_id=trial_id)
+            append_episode_record(args.run, record)
+            records.append(record)
+    finally:
+        env.close()
+    return records
+
+
+def _run_simpler_env(args, adapter, predict) -> list[dict]:
+    import simpler_env
+
+    task_name = args.suite or "widowx_spoon_on_towel"
+    env = simpler_env.make(task_name)
+    records = []
+    try:
+        for trial_id in range(args.episodes_per_task):
+            obs, _ = env.reset(seed=args.seed + trial_id)
+            instruction = env.get_language_instruction()
+            record = run_rua_episode(
+                adapter,
+                env,
+                obs,
+                str(instruction),
+                predict,
+                max_steps=args.max_steps,
+                max_turns=args.max_turns,
+            )
+            record.update(suite=task_name, trial_id=trial_id)
+            append_episode_record(args.run, record)
+            records.append(record)
+    finally:
+        env.close()
+    return records
+
+
+def _run_calvin(args, adapter, predict) -> list[dict]:
+    from benchmarks.calvin.eval_files.eval_calvin import load_lang_task, make_env
+    from calvin_agent.evaluation.utils import get_env_state_for_initial_condition
+
+    if not args.dataset_path or not args.calvin_conf_path or not args.eval_sequences_path:
+        raise SystemExit("CALVIN requires --dataset-path, --calvin-conf-path, and --eval-sequences-path")
+    env = make_env(args.dataset_path)
+    val_annotations, task_oracle = load_lang_task(args.calvin_conf_path)
+    sequences = json.loads(Path(args.eval_sequences_path).read_text(encoding="utf-8"))
+    if args.max_tasks:
+        sequences = sequences[: args.max_tasks]
+
+    records = []
+    for seq_idx, (initial_state, eval_sequence) in enumerate(sequences):
+        robot_obs, scene_obs = get_env_state_for_initial_condition(initial_state)
+        env.reset(robot_obs=robot_obs, scene_obs=scene_obs)
+        obs = env.get_obs()
+        completed = 0
+        for step_idx, subtask in enumerate(eval_sequence):
+            adapter.task_oracle = task_oracle
+            adapter.start_info = env.get_info()
+            adapter.subtask = subtask
+            instruction = val_annotations[subtask][0]
+            record = run_rua_episode(
+                adapter,
+                env,
+                obs,
+                instruction,
+                predict,
+                max_steps=args.max_steps,
+                max_turns=args.max_turns,
+            )
+            record.update(suite="calvin", sequence_id=seq_idx, chain_step=step_idx, subtask=subtask)
+            append_episode_record(args.run, record)
+            records.append(record)
+            if not record["success"]:
+                break
+            completed += 1
+            obs = env.get_obs()
+    return records
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark", required=True, choices=sorted(ADAPTER_CLASSES))
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("VLM_BASE_URL"),
+        help="OpenAI-compatible VLM service URL (e.g. http://127.0.0.1:8000/v1)",
+    )
+    parser.add_argument("--model", default=os.environ.get("MODEL"), help="Served model name on the VLM endpoint")
+    parser.add_argument("--api-key", default=os.environ.get("VLM_API_KEY") or os.environ.get("OPENAI_API_KEY"))
+    parser.add_argument(
+        "--run", type=Path, default=os.environ.get("RUN"), help="Output directory for episodes & summary"
+    )
+    parser.add_argument("--suite", help="Suite, task name, or difficulty bucket depending on benchmark")
+    parser.add_argument("--level", type=int, default=0, help="Difficulty level (VLA-Arena)")
+    parser.add_argument("--policy-setup", default="widowx_bridge", choices=("widowx_bridge", "google_robot"))
+    parser.add_argument("--episodes-per-task", type=int, default=1)
+    parser.add_argument("--max-tasks", type=int)
+    parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--max-turns", type=int)
+    parser.add_argument("--max-new-tokens", type=int, default=8192)
+    parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--timeout", type=float, default=180.0)
+    parser.add_argument("--image-format", choices=("jpeg", "png"), default="jpeg")
+    parser.add_argument("--check-service", action="store_true", help="Query /v1/models before starting evaluation")
+    parser.add_argument(
+        "--dry-run-dummy", action="store_true", help="Run 1 synthetic episode without installing simulator"
+    )
+    parser.add_argument("--dataset-path", help="Dataset directory (CALVIN)")
+    parser.add_argument("--calvin-conf-path", help="CALVIN hydra config directory")
+    parser.add_argument("--eval-sequences-path", help="CALVIN eval_sequences.json path")
+    args = parser.parse_args()
+
+    if not args.base_url:
+        parser.error("Set VLM_BASE_URL or pass --base-url (e.g. http://127.0.0.1:8000/v1)")
+    if args.run is None:
+        parser.error("Set RUN or pass --run")
+
+    if args.check_service or not args.model:
+        models = list_service_models(args.base_url, api_key=args.api_key, timeout=min(args.timeout, 15.0))
+        if not args.model:
+            if not models:
+                parser.error("No model specified and /v1/models returned an empty list")
+            args.model = models[0]
+        elif models and args.model not in models:
+            print(f"[StarRUA] Warning: model {args.model!r} not in /v1/models ({models})")
+
+    adapter_kwargs = {"policy_setup": args.policy_setup} if args.benchmark == "simpler_env" else {}
+    adapter = get_adapter(args.benchmark, **adapter_kwargs)
+    cam_descriptions = adapter.camera_descriptions()
+    env_notes = adapter.extra_env_notes()
+
+    with open_vlm_service_policy(
+        base_url=args.base_url,
+        model=args.model,
+        api_key=args.api_key,
+        max_new_tokens=args.max_new_tokens,
+        sample=args.sample,
+        seed=args.seed,
+        timeout=args.timeout,
+        image_format=args.image_format,
+        validator=adapter.validate_action,
+        camera_descriptions=cam_descriptions,
+        extra_env_notes=env_notes,
+    ) as predict:
+        if args.dry_run_dummy:
+            if args.benchmark == "vla_arena":
+                raise SystemExit("--dry-run-dummy is supported for metaworld, simpler_env, calvin, robocasa365")
+            env = _DummyEnv(args.benchmark)
+            record = run_rua_episode(
+                adapter,
+                env,
+                env.initial_obs(),
+                "move the gripper forward and grasp the target object",
+                predict,
+                max_steps=args.max_steps or 10,
+                max_turns=args.max_turns or 2,
+            )
+            record.update(suite="dummy", trial_id=0)
+            append_episode_record(args.run, record)
+            records = [record]
+        elif args.benchmark == "metaworld":
+            records = _run_metaworld(args, adapter, predict)
+        elif args.benchmark == "vla_arena":
+            records = _run_vla_arena(args, adapter, predict)
+        elif args.benchmark == "simpler_env":
+            records = _run_simpler_env(args, adapter, predict)
+        elif args.benchmark == "calvin":
+            records = _run_calvin(args, adapter, predict)
+        elif args.benchmark == "robocasa365":
+            records = _run_robocasa365(args, adapter, predict)
+        else:
+            parser.error(f"Unhandled benchmark {args.benchmark!r}")
+
+    summary = write_summary(
+        args.run,
+        records,
+        benchmark=args.benchmark,
+        model=args.model,
+        base_url=args.base_url,
+    )
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

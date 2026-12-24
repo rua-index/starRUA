@@ -5,7 +5,7 @@ import json
 import sys
 
 # The prompt and camera labels use the LIBERO training protocol verbatim.
-# Copyright contributors to the PEAR project, Apache-2.0. See starRUA/eval/robot/PEAR-LICENSE.
+# Copyright contributors to the PEAR project, Apache-2.0. See benchmarks/LIBERO/rua/PEAR-LICENSE.
 _PROMPT_HEADER = """You are controlling a robot. Each turn you see the robot's current state and its camera images, and you respond with the next action.
 
 ## OBSERVATION

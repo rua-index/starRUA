@@ -8,7 +8,7 @@ import numpy as np
 
 from starRUA.agent.protocol import LIBERO_WRIST, STANDARD_AGENTVIEW
 from starRUA.eval.robot.runner import RUABenchmarkAdapter
-from starRUA.eval.robot.starrua_libero_control import SCHEMA, execute_action, robot_state, validate_action
+from benchmarks.LIBERO.rua.starrua_libero_control import SCHEMA, execute_action, robot_state, validate_action
 
 VLA_ARENA_SUITES = (
     "safety_static_obstacles",

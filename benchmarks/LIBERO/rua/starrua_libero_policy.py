@@ -12,7 +12,7 @@ from starRUA.agent.protocol import (
     build_system_prompt,
     parse_action as _parse_action_base,
 )
-from starRUA.eval.robot.starrua_libero_control import validate_action
+from benchmarks.LIBERO.rua.starrua_libero_control import validate_action
 
 
 def parse_action(response):

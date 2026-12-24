@@ -15,7 +15,7 @@ case "${1:-}" in
         script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
         repo=$(cd "$script_dir/../../.." && pwd -P)
         export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
-        exec "${SIM_PYTHON:-${LIBERO_PYTHON:-python}}" -m starRUA.eval.robot.eval_benchmark --benchmark "$benchmark" "$@"
+        exec "${SIM_PYTHON:-${LIBERO_PYTHON:-python}}" -m starRUA.eval.robot --benchmark "$benchmark" "$@"
         ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -32,7 +32,7 @@ case "$backend" in
         case "$benchmark" in robodojo|robolab) echo "Select the PEAR backend for $benchmark." >&2; exit 2 ;; esac
         repo=$(cd "$script_dir/../../.." && pwd -P)
         export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
-        exec "${LIBERO_PYTHON:-python}" -m starRUA.eval.robot.eval_libero "$@" --benchmark "$benchmark"
+        exec "${LIBERO_PYTHON:-python}" -m benchmarks.LIBERO.rua.eval_libero "$@" --benchmark "$benchmark"
         ;;
     pear) ;;
     *) echo "Unknown backend: $backend" >&2; exit 2 ;;
@@ -47,7 +47,8 @@ PEAR_ROOT="$(realpath -e -- "$PEAR_ROOT")"
 WORK_DIR="$(realpath -e -- "$WORK_DIR")"
 MODEL="$(realpath -e -- "$MODEL")"
 RUN="$(realpath -m -- "$RUN")"
-MODEL_FILE="$(realpath -e -- "${MODEL_FILE:-$script_dir/qwen35_9b.sh}")"
+repo_root=$(cd "$script_dir/../../.." && pwd -P)
+MODEL_FILE="$(realpath -e -- "${MODEL_FILE:-$repo_root/benchmarks/LIBERO/rua/qwen35_9b.sh}")"
 export PEAR_ROOT WORK_DIR MODEL RUN MODEL_FILE
 if [[ -n "${VERL_ENV:-}" ]]; then
     VERL_ENV=$(realpath -e -- "$VERL_ENV")

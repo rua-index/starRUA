@@ -46,7 +46,10 @@ def _names(value, allowed):
 
 
 def _plus_episodes(name, group):
-    from .libero_plus import CATEGORIES, task_categories
+    from starRUA.eval.robot.runner import load_benchmark_module
+
+    libero_plus = load_benchmark_module("LIBERO-plus/rua/libero_plus.py")
+    CATEGORIES, task_categories = libero_plus.CATEGORIES, libero_plus.task_categories
 
     categories = task_categories(name)
     allowed = _names(group.get("category", CATEGORIES), CATEGORIES)

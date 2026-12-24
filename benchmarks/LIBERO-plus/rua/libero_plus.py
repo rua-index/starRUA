@@ -101,7 +101,9 @@ class PlusTask:
 
     def views(self, observation, trial_id, native_steps):
         if self.noise_id:
-            from .libero_plus_noise import SensorNoise
+            from starRUA.eval.robot.runner import load_benchmark_module
+
+            SensorNoise = load_benchmark_module("LIBERO-plus/rua/libero_plus_noise.py").SensorNoise
 
             seed = [7, zlib.crc32(f"{self.suite}/{self.name}".encode()), trial_id, native_steps]
             agentview = SensorNoise(self.noise_id, observation["agentview_image"], np.random.default_rng(seed)).apply()

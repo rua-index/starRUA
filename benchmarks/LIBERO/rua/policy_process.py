@@ -45,7 +45,7 @@ def open_policy(python, options):
 
 def serve(fd):
     from PIL import Image
-    from starRUA.eval.robot.starrua_libero_policy import (
+    from benchmarks.LIBERO.rua.starrua_libero_policy import (
         InvalidResponse, PolicyContextLimit, StarRUALiberoPolicy,
     )
 

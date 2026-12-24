@@ -9,8 +9,29 @@ from typing import Any
 import numpy as np
 
 from starRUA.agent.client import list_service_models, open_vlm_service_policy
-from starRUA.eval.robot.adapters import ADAPTER_CLASSES, get_adapter
-from starRUA.eval.robot.runner import append_episode_record, run_rua_episode, write_summary
+from starRUA.eval.robot.runner import (
+    append_episode_record,
+    load_benchmark_module,
+    run_rua_episode,
+    write_summary,
+)
+
+# Maps CLI benchmark name -> (adapter module path under benchmarks/, adapter class name).
+BENCHMARK_ADAPTERS: dict[str, tuple[str, str]] = {
+    "vla_arena": ("VLA-Arena/rua_adapter.py", "VLAArenaAdapter"),
+    "metaworld": ("MetaWorld/rua_adapter.py", "MetaWorldAdapter"),
+    "simpler_env": ("SimplerEnv/rua_adapter.py", "SimplerEnvAdapter"),
+    "calvin": ("calvin/rua_adapter.py", "CalvinAdapter"),
+    "robocasa365": ("Robocasa_365/rua_adapter.py", "RoboCasa365Adapter"),
+}
+
+
+def load_adapter(name: str, **kwargs):
+    if name not in BENCHMARK_ADAPTERS:
+        raise ValueError(f"Unknown benchmark {name!r}. Choose from {sorted(BENCHMARK_ADAPTERS)}.")
+    rel_path, cls_name = BENCHMARK_ADAPTERS[name]
+    module = load_benchmark_module(rel_path)
+    return getattr(module, cls_name)(**kwargs), module
 
 
 class _DummyEnv:
@@ -83,14 +104,12 @@ class _DummyEnv:
         return self.initial_obs(), 0.0, False, {"success": bool(self.steps >= 3)}
 
 
-def _run_metaworld(args, adapter, predict) -> list[dict]:
+def _run_metaworld(args, adapter, adapter_mod, predict) -> list[dict]:
     import gymnasium as gym
     import metaworld  # noqa: F401
 
-    from starRUA.eval.robot.adapters.metaworld import MT50_TASKS
-
     selected_levels = {s.strip().lower() for s in (args.suite or "easy,medium,hard,very_hard").split(",") if s.strip()}
-    tasks = [t for t in MT50_TASKS if t[3] in selected_levels]
+    tasks = [t for t in adapter_mod.MT50_TASKS if t[3] in selected_levels]
     if args.max_tasks:
         tasks = tasks[: args.max_tasks]
 
@@ -124,10 +143,10 @@ def _run_metaworld(args, adapter, predict) -> list[dict]:
     return records
 
 
-def _run_vla_arena(args, adapter, predict) -> list[dict]:
-    from starRUA.eval.robot.adapters.vla_arena import VLA_ARENA_SUITES
-
-    suites = list(VLA_ARENA_SUITES) if args.suite in (None, "all") else [s.strip() for s in args.suite.split(",")]
+def _run_vla_arena(args, adapter, adapter_mod, predict) -> list[dict]:
+    suites = (
+        list(adapter_mod.VLA_ARENA_SUITES) if args.suite in (None, "all") else [s.strip() for s in args.suite.split(",")]
+    )
     records = []
     for suite_name in suites:
         tasks = adapter.load_suite_tasks(suite_name, level=args.level)
@@ -261,7 +280,7 @@ def _run_calvin(args, adapter, predict) -> list[dict]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--benchmark", required=True, choices=sorted(ADAPTER_CLASSES))
+    parser.add_argument("--benchmark", required=True, choices=sorted(BENCHMARK_ADAPTERS))
     parser.add_argument(
         "--base-url",
         default=os.environ.get("VLM_BASE_URL"),
@@ -308,7 +327,7 @@ def main():
             print(f"[StarRUA] Warning: model {args.model!r} not in /v1/models ({models})")
 
     adapter_kwargs = {"policy_setup": args.policy_setup} if args.benchmark == "simpler_env" else {}
-    adapter = get_adapter(args.benchmark, **adapter_kwargs)
+    adapter, adapter_mod = load_adapter(args.benchmark, **adapter_kwargs)
     cam_descriptions = adapter.camera_descriptions()
     env_notes = adapter.extra_env_notes()
 
@@ -342,9 +361,9 @@ def main():
             append_episode_record(args.run, record)
             records = [record]
         elif args.benchmark == "metaworld":
-            records = _run_metaworld(args, adapter, predict)
+            records = _run_metaworld(args, adapter, adapter_mod, predict)
         elif args.benchmark == "vla_arena":
-            records = _run_vla_arena(args, adapter, predict)
+            records = _run_vla_arena(args, adapter, adapter_mod, predict)
         elif args.benchmark == "simpler_env":
             records = _run_simpler_env(args, adapter, predict)
         elif args.benchmark == "calvin":

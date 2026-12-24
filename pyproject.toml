@@ -46,7 +46,7 @@ exclude = [
 "starRUA.train" = ["train_sequence_parallel.sh"]
 "starRUA.train.verl" = ["install.sh", "*.patch", "LICENSE", "NOTICE"]
 "starRUA.data.mix" = ["launch_holdout.sh"]
-"starRUA.eval.robot" = ["eval_robot_tasks.sh", "qwen35_9b.sh", "PEAR-LICENSE", "PEAR-NOTICE"]
+"starRUA.eval.robot" = ["eval_robot_tasks.sh"]
 
 [tool.black]
 line-length = 121

@@ -30,9 +30,10 @@ def _standard_suite(name):
 
 def _load_task(benchmark, name, variant, task_id):
     if benchmark == "libero_plus":
-        from .libero_plus import make_task
+        from starRUA.eval.robot.runner import load_benchmark_module
 
-        task = make_task(name, task_id)
+        libero_plus = load_benchmark_module("LIBERO-plus/rua/libero_plus.py")
+        task = libero_plus.make_task(name, task_id)
         return task.env, task.instruction, task.states, task
     if benchmark == "libero_pro":
         from .libero_pro import load_task

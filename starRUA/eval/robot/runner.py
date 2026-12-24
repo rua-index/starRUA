@@ -2,11 +2,42 @@
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
+import importlib.util
 import json
 from pathlib import Path
+import sys
 from typing import Any
 
 from starRUA.agent.protocol import validate_action_schema
+
+
+def repo_root() -> Path:
+    """Return the StarRUA repository root containing `starRUA/` and `benchmarks/`."""
+    return Path(__file__).resolve().parents[3]
+
+
+def load_benchmark_module(rel_path: str | Path, *, module_name: str | None = None):
+    """Load a Python module from `benchmarks/<rel_path>` by file path (supports hyphenated dirs)."""
+    path = Path(rel_path)
+    if not path.is_absolute():
+        path = repo_root() / "benchmarks" / path
+    path = path.resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"Benchmark module not found: {path}")
+
+    if module_name is None:
+        slug = str(path.relative_to(repo_root())).replace("/", "_").replace("-", "_").removesuffix(".py")
+        module_name = f"_starrua_bench_{slug}"
+    if module_name in sys.modules:
+        return sys.modules[module_name]
+
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not create module spec for {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 class RUABenchmarkAdapter:

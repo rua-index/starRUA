@@ -43,7 +43,7 @@ export PYTHONPATH="$repo${PYTHONPATH:+:$PYTHONPATH}"
 export MODEL_PATH DATA_INDEX
 export TOKENIZERS_PARALLELISM=false
 exec python -m torch.distributed.run "${rendezvous[@]}" --nnodes="$nodes" --nproc_per_node="$gpus" -m starRUA.train \
-    --config_yaml "$repo/configs/sft_qwen35_sp.yaml" \
+    --config_yaml "$repo/configs/sft_qwen35.yaml" \
     engine.fsdp_size="$gpus" engine.ulysses_sequence_parallel_size="$sp" data.train_batch_size="$batch" \
     data.format="${DATA_FORMAT:-cached}" \
     data.max_length="$max_length" data.max_token_len_per_gpu="$(( (max_length + sp - 1) / sp ))" \

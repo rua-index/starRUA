@@ -198,28 +198,29 @@ Browse public robot datasets in the [ShareRUA dataset collection](https://huggin
 
 Use the task, observations and earlier turns as context. Apply the training loss to the selected assistant replies, including the reasoning and structured action in those replies.
 
-> #### Train with Accelerate and Qwen3.5-9B
+> #### Train with verl and Qwen3.5-9B
 
-From the repository root, set the model path and point `ROLLOUT_JSONL` to a file with at least two complete rollouts. This single-GPU example uses a LIBERO export. Tested with PyTorch 2.14.0, Transformers 5.22.2 and Accelerate 1.15.0.
+StarRUA uses `verl` (FSDP2 + Ulysses sequence parallelism) as its unified SFT backend. Install the backend once into your CUDA environment:
 
 ```bash
-export STARVLM_MODEL="$PWD/models/Qwen3.5-9B"
-export ROLLOUT_JSONL="$PWD/data/libero/rollouts.jsonl"
-
-mkdir -p playground/Checkpoints
-run_dir=$(mktemp -d "$PWD/playground/Checkpoints/starrua-libero-XXXXXXXX")
-WANDB_MODE=disabled torchrun --standalone --nproc-per-node=1 \
-  --module starRUA.train \
-  --config_yaml configs/sft_qwen35_ddp.yaml --run_root_dir "$run_dir"
+bash starRUA/train/verl/install.sh
 ```
 
-The default runs one BF16 update over two rollouts with activation checkpointing and exports the model and processor to `$run_dir/agentic_rollout_sft/final_model/`. Set `--trainer.max_train_steps` for a longer run. For FP32 weights and optimizer state, add `--framework.qwenvl.load_dtype float32` and allow enough memory for a full model replica per GPU. [Training configuration](configs/sft_qwen35_ddp.yaml)
+From the repository root, set `MODEL_PATH`, `DATA_INDEX` (raw JSONL rollouts or cached tokens), and `RUN_DIR`:
 
-<a name="how-the-accelerate-update-weights-long-and-short-rollouts"></a>
+```bash
+export MODEL_PATH="$PWD/models/Qwen3.5-9B"
+export DATA_INDEX="$PWD/data/libero/rollouts.jsonl"
+mkdir -p results
+export RUN_DIR=$(mktemp -d "$PWD/results/starrua-libero-XXXXXXXX")
 
-Each supervised next token has equal weight in an Accelerate update. The loss is normalized by the total number of supervised tokens across all GPUs and gradient accumulation steps. [SFT update](starRUA/train/cli.py)
+DATA_FORMAT=rollout GPUS=1 SP_SIZE=1 BATCH=2 MAX_LENGTH=32768 STEPS=1 \
+  bash starRUA/train/train_sequence_parallel.sh
+```
 
-Use the exported policy in the evaluation step below. For multi-GPU recipes and their memory and throughput measurements, see [Training efficiency](#4-training-efficiency).
+Scale `GPUS`, `SP_SIZE`, `NNODES`, and `BATCH` with the same launcher for multi-GPU and multi-node runs. [Qwen3.5 recipe](configs/sft_qwen35.yaml) · [Qwen4 MoE recipe](configs/sft_qwen4.yaml) · [Training entry point](starRUA/train/cli.py)
+
+Use the exported checkpoint in the evaluation step below. For multi-GPU scaling and memory measurements, see [Training efficiency](#4-training-efficiency).
 
 </details>
 
@@ -266,60 +267,31 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
 
 ## 4. Training efficiency
 
-### Training backends
+### Training recipes
 
-StarRUA uses the same training entry point for these recipes. The YAML selects the training loop through its `backend` field. [Training entry point](starRUA/train/cli.py)
+StarRUA uses `verl` (FSDP2 + Ulysses SP) as its single training backend via [starRUA/train/cli.py](starRUA/train/cli.py).
 
-| Recipe | How the GPUs are used | Measurements |
+| Recipe | Model & parallelism | Guide |
 | --- | --- | --- |
-| [`backend: accelerate`](configs/sft_qwen35_ddp.yaml) | Each GPU holds a model replica and processes its own rollouts. Gradient accumulation increases the effective batch. | [DDP and verl on the same 512 trajectories](docs/THROUGHPUT.md#throughput-on-the-same-512-trajectories) |
-| [`backend: verl`](configs/sft_qwen35_sp.yaml) | FSDP2 shards model state. With Ulysses enabled, a group of GPUs also shares each input sequence. | [Sequence length and memory limits](docs/THROUGHPUT.md#what-fits-when-trajectories-approach-the-length-limit) |
-| [`backend: qwen4_fsdp2`](configs/sft_qwen4_fsdp2.yaml) | The [native FSDP2](configs/sft_qwen4_fsdp2.yaml) and [verl FSDP2](configs/sft_qwen4_verl.yaml) recipes handle the large N-gram embedding and CPU offload differently. | [Eight-GPU MoE comparison](docs/THROUGHPUT.md#scaling-to-a-moe-backbone) |
+| [configs/sft_qwen35.yaml](configs/sft_qwen35.yaml) | Qwen3.5 dense VLM — FSDP2 + Ulysses sequence parallelism (single-GPU to multi-node) | [Long-trajectory SFT guide](docs/SEQUENCE_PARALLEL.md) |
+| [configs/sft_qwen4.yaml](configs/sft_qwen4.yaml) | Qwen4-35B-A3B MoE — FSDP2 + CPU offload + sparse attention & N-gram adapter | [Qwen4 MoE SFT guide](docs/QWEN4.md) |
 
 ### Two-GPU throughput on LIBERO rollouts
 
-Accelerate DDP and verl FSDP2 with Ulysses SP2 fine-tuned Qwen3.5-9B on the same two H200 GPUs. Each ran eight updates with a global batch of two. After four warm-up updates, each processed the same eight rollouts once. They ranged from 7,286 to 10,002 input tokens and totaled 68,855 input tokens and 37,454 supervised tokens.
-
-| Recipe | Seconds/update | Input tokens/s | Supervised tokens/s | Peak per GPU (GiB) |
-| --- | ---: | ---: | ---: | ---: |
-| Accelerate DDP | 2.12 | 8,124 | 4,419 | 121.9 |
-| verl FSDP2 + Ulysses SP2 | 5.04 | 3,419 | 1,860 | 93.5 |
-
-DDP kept a full model on each GPU and processed one rollout per GPU. The verl recipe sharded model state and used both GPUs to process each sequence, with optimizer and activation offload enabled. On these rollouts, DDP delivered 2.38× the input throughput and the verl recipe used 28.4 GiB less peak memory per GPU. Throughput is summed across both GPUs. Peak memory is the highest device reading sampled once per second during each run.
-
-<a name="run-accelerate-on-two-gpus"></a>
-
-<details>
-<summary>Run Accelerate on two GPUs</summary>
-
-For a two-update training example, set `STARVLM_MODEL` and `ROLLOUT_JSONL` as in the [training step](#train-with-accelerate-and-qwen35-9b) and use eight rollouts. Each GPU processes one trajectory per microbatch. Two accumulation steps give a global batch of four. The throughput table above used a global batch of two.
-
-```bash
-mkdir -p playground/Checkpoints
-run_dir=$(mktemp -d playground/Checkpoints/starrua-XXXXXXXX)
-CUDA_VISIBLE_DEVICES=0,1 WANDB_MODE=disabled torchrun --standalone --nproc-per-node=2 \
-  --module starRUA.train \
-  --config_yaml configs/sft_qwen35_ddp.yaml \
-  --trainer.max_train_steps 2 --run_root_dir "$run_dir"
-```
-
-The model and processor are exported to `$run_dir/agentic_rollout_sft/final_model/`.
-
-</details>
+On two H200 GPUs (Qwen3.5-9B, global batch 2, 8 LIBERO rollouts of 7,286–10,002 tokens), `verl` FSDP2 + Ulysses SP2 ran at **3,419 input tokens/s** (**1,860 supervised tokens/s**) with **93.5 GiB** peak GPU memory per card (optimizer and activation offload enabled).
 
 <a name="eight-gpu-throughput-and-batch-limits"></a>
 
 ### Eight-GPU throughput
 
-On eight H200 GPUs, each Qwen3.5-9B recipe processed the same 512 trajectories (7,286–12,288 input tokens each). Throughput is summed across all eight GPUs.
+On eight H200 GPUs, Qwen3.5-9B with `verl` FSDP2 + Ulysses SP2 processed 512 LIBERO trajectories (7,286–12,288 tokens each):
 
 | Recipe | Global batch | Supervised tokens/s | Peak per GPU (GiB) | Peak host memory (GiB) |
 | --- | ---: | ---: | ---: | ---: |
-| Accelerate DDP (8 accumulation steps) | 64 | 17,365 | 137.1 | 54.6 |
 | verl FSDP2 + Ulysses SP2 | 64 | 10,236 | 63.9 | 540.0 |
 | verl FSDP2 + Ulysses SP2 | 128 | 10,413 | 101.2 | 919.5 |
 
-With verl SP2, doubling the batch from 64 to 128 increased throughput by 1.7% and used an additional 379.5 GiB of host memory. [Full throughput report and launch settings](docs/THROUGHPUT.md#throughput-on-the-same-512-trajectories)
+Doubling the batch from 64 to 128 increased throughput by 1.7% and used an additional 379.5 GiB of host memory. [Full throughput report and launch settings](docs/THROUGHPUT.md#throughput-on-the-same-512-trajectories)
 
 ### Long-trajectory SFT with StarRUA
 

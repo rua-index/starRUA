@@ -1,6 +1,6 @@
 # Long-trajectory SFT with StarRUA
 
-StarRUA trains on recorded robot interactions. Long trajectories can contain dozens of observations and thousands of supervised tokens spread across several assistant replies. The same StarRUA entry point used for native SFT reads `backend: verl` from this recipe and starts the verl SFT loop on each worker. This guide uses Qwen3.5-9B as the example backbone. The model-specific integration in this recipe handles its image grids, packed attention and recurrent layers. [StarRUA training guide](../README.md) · [Launch script](../starRUA/train/train_sequence_parallel.sh) · [Training configuration](../configs/sft_qwen35_sp.yaml)
+StarRUA trains on recorded robot interactions. Long trajectories can contain dozens of observations and thousands of supervised tokens spread across several assistant replies. StarRUA's training entry point runs the verl FSDP2 + Ulysses SFT loop on each worker. This guide uses Qwen3.5-9B as the example backbone. [StarRUA training guide](../README.md) · [Launch script](../starRUA/train/train_sequence_parallel.sh) · [Training configuration](../configs/sft_qwen35.yaml)
 
 ## Launch a training job
 
@@ -15,7 +15,7 @@ mkdir -p results
 export RUN_DIR=$(mktemp -d "$PWD/results/starrua-long-XXXXXXXX")
 
 torchrun --standalone --nproc-per-node=2 --module starRUA.train \
-    --config_yaml configs/sft_qwen35_sp.yaml \
+    --config_yaml configs/sft_qwen35.yaml \
     engine.fsdp_size=2 engine.ulysses_sequence_parallel_size=2 \
     data.format=rollout data.train_batch_size=4 \
     data.max_length=32768 data.max_token_len_per_gpu=16384 \
@@ -75,7 +75,7 @@ NODE_RANK=0 bash starRUA/train/train_sequence_parallel.sh
 NODE_RANK=1 bash starRUA/train/train_sequence_parallel.sh
 ```
 
-The launcher starts eight workers per node. FSDP2 shards model state across each node's eight GPUs. With `SP_SIZE=8`, those GPUs also form one Ulysses group and split each trajectory along its sequence dimension. Each node processes 32 of the 64 trajectories per optimizer update. To use more nodes with this layout, set `NNODES` on every node, assign consecutive node ranks starting at zero and choose a global batch divisible by the number of nodes. [Launch script](../starRUA/train/train_sequence_parallel.sh) · [Engine configuration](../configs/sft_qwen35_sp.yaml)
+The launcher starts eight workers per node. FSDP2 shards model state across each node's eight GPUs. With `SP_SIZE=8`, those GPUs also form one Ulysses group and split each trajectory along its sequence dimension. Each node processes 32 of the 64 trajectories per optimizer update. To use more nodes with this layout, set `NNODES` on every node, assign consecutive node ranks starting at zero and choose a global batch divisible by the number of nodes. [Launch script](../starRUA/train/train_sequence_parallel.sh) · [Engine configuration](../configs/sft_qwen35.yaml)
 
 <details>
 <summary>How sequence parallelism changes the batch layout</summary>

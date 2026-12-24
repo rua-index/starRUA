@@ -10,7 +10,7 @@ hydra:
 model:
   path: ${oc.env:MODEL_PATH}
   trust_remote_code: true
-  external_lib: starRUA.train.qwen4.verl_model
+  external_lib: starRUA.train.verl.qwen4_model
   use_remove_padding: false
   use_fused_kernels: true
   fused_kernel_options:

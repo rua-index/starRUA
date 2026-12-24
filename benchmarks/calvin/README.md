@@ -1,143 +1,41 @@
-# 🚀 Calvin Training and Evaluation
+# CALVIN (StarRUA)
 
-This document describes how to **train and evaluate StarVLA models on the Calvin benchmark**, including dataset preparation, training configuration, and evaluation procedures.
+Closed-loop StarRUA VLM evaluation on [CALVIN](https://github.com/mees/calvin) long-horizon 1–5 task chains, implemented in [rua_adapter.py](rua_adapter.py).
 
-> **Note:** Calvin benchmark experiments were conducted by the UNT team. For inquiries, please contact Zhijie Song (1600013008@pku.edu.cn) or Feng Yan (bphengyan@163.com).
+## 1. Simulator and dataset setup
 
-> ⚡ **Fast Evaluation (Optional):** For one-command runtime setup (no CALVIN dataset download) and accelerated CALVIN evaluation (`100/100` exact seeded chain-length parity at `K1/G1`; ~`1.8×` faster at `K8/G1`), see [`examples/modelExtensions/RoboScope-Kit`](../../modelExtensions/RoboScope-Kit/README.md#calvin).
+Install the upstream [CALVIN](https://github.com/mees/calvin) environment (`SIM_PYTHON`) and download the validation split containing `validation/.hydra/merged_config.yaml`. The standard evaluation sequence file is included at [eval_sequences.json](eval_sequences.json).
 
+## 2. Observation and action schema
 
----
+- **Cameras**: `static` (`rgb_static`), `gripper` (`rgb_gripper`)
+- **State / Action JSON** (cm & rad; Franka Panda 7-DoF EEF + gripper):
 
-## 📊 Benchmark Results (Calvin)
-
-| Model                                     | Avg. Length | Task 1 | Task 2 | Task 3 | Task 4 | Task 5 |
-| ----------------------------------------- | ----------- | ------ | ------ | ------ | ------ | ------ |
-| **PI0***                                  | 2.954       | 84.8%  | 70.4%  | 55.9%  | 46.6%  | 37.7%  |
-| **PI0.5***                                | 3.885       | 92.5%  | 84.0%  | 76.6%  | 71.0%  | 64.4%  |
-| qwenpi (qwen2.5-vl-3B-instruct-action)    | 3.576       | 90.9%  | 79.5%  | 69.6%  | 62.2%  | 55.4%  |
-| qwenpi (qwen3-vl-4B-instruct)             | 3.472       | 87.7%  | 75.2%  | 67.4%  | 61.8%  | 55.1%  |
-| qwengr00t (qwen2.5-vl-3B-instruct)        | 3.697       | 91.7%  | 81.9%  | 72.7%  | 65.3%  | 58.1%  |
-| qwengr00t (qwen2.5-vl-3B-instruct-action) | 3.786       | 92.5%  | 83.9%  | 74.4%  | 67.9%  | 59.9%  |
-| qwengr00t (qwen3-vl-4B-instruct)          | 3.645       | 89.8%  | 79.9%  | 71.8%  | 64.9%  | 58.1%  |
-| qwengr00t (qwen3-vl-4B-instruct-action)   | 3.757       | 91.1%  | 81.8%  | 74.1%  | 67.6%  | 61.1%  |
-
-
-* **Models marked with `*` are trained by us.**
-Other experimental results will be released soon.
-
----
-
-## 📦 0. Dataset Preparation
-
-### Training Dataset (LeRobot Format)
-
-For training, the Calvin dataset must be converted into **LeRobot format**.
-
-1. Convert the original Calvin dataset to LeRobot format.
-   Please refer to **RoboTron-Mani (ICCV 2025)** for detailed instructions:
-   👉 [https://github.com/EmbodiedAI-RoboTron/RoboTron-Mani/tree/lerobot/examples/calvin](https://github.com/EmbodiedAI-RoboTron/RoboTron-Mani/tree/lerobot/examples/simBenchmarks/calvin)
-
-2. Copy the modality definition file:
-
-   ```bash
-   cp examples/simBenchmarks/calvin/train_files/modality.json <lerobot_dataset_path>/meta/modality.json
-   ```
-
----
-
-### Evaluation Dataset (Original Calvin Format)
-
-For evaluation, use the **original Calvin dataset format**.
-
-* The dataset path should directly contain the `validation/` directory.
-
-⚠️ **Important Note**
-
-Training and evaluation use **different dataset formats**:
-
-* **Training**: LeRobot format (converted from original Calvin)
-* **Evaluation**: Original Calvin format (with `validation/` folder)
-
----
-
-## ⚙️ 1. Configure Data Mix
-
-Configure the Calvin data mix in:
-
-```
-starVLA/dataloader/gr00t_lerobot/mixtures.py
+```json
+{"arm": {"x": 0.0, "y": 0.0, "z": 0.0, "roll": 0.0, "pitch": 0.0, "yaw": 0.0}, "gripper": {"width": 0.0}}
 ```
 
-Example configuration:
+## 3. Evaluate with a VLM service
 
-```python
-"calvin_task_D_D": [
-    ("task_D_D", 1.0, "libero_franka"),
-],
-```
-
-Make sure the key name (e.g. `calvin_task_D_D`) matches the one used during training.
-
----
-
-## 🚀 2. Training
-
-⚠️ **Before training**, please double-check the following paths in
-`examples/simBenchmarks/calvin/train_files/run_calvin_train.sh`:
-
-* `calvin_data_root`: Path to the **LeRobot-format Calvin dataset**
-* `data_mix`: Must match the key defined in `mixtures.py`
-
-Start training with:
+Start vLLM or SGLang on the GPU host:
 
 ```bash
-bash examples/simBenchmarks/calvin/train_files/run_calvin_train.sh
+bash scripts/serve_vlm.sh vllm /path/to/checkpoint
 ```
 
----
-
-## 🧪 3. Evaluation
-
-Evaluation requires **two terminals**, both launched from the **repository root**, but using **different conda environments**.
-
----
-
-### Step 1. Launch Policy Server (StarVLA Environment)
-
-In the first terminal, activate the `starVLA` conda environment and start the inference server:
+Run from the repository root:
 
 ```bash
-bash examples/simBenchmarks/calvin/eval_files/run_policy_server.sh
+export VLM_BASE_URL=http://127.0.0.1:8000/v1
+export MODEL=Qwen3.5-9B
+
+RUN=./results/calvin bash starRUA/eval/robot/eval_robot_tasks.sh calvin \
+  --dataset-path /path/to/calvin/task_D_D \
+  --calvin-conf-path /path/to/calvin/calvin_models/conf \
+  --eval-sequences-path benchmarks/calvin/eval_sequences.json \
+  --max-tasks 10
+
+# Dry-run without installing CALVIN
+RUN=./results/calvin_dryrun bash starRUA/eval/robot/eval_robot_tasks.sh calvin \
+  --dry-run-dummy --check-service
 ```
-
-⚠️ **Note:**
-Ensure the checkpoint path specified in `run_policy_server.sh` is correct.
-
----
-
-### Step 2. Run Calvin Evaluation (Calvin Environment)
-
-In the second terminal, activate the `Calvin` conda environment and run:
-
-```bash
-bash examples/simBenchmarks/calvin/eval_files/eval_calvin.sh
-```
-
-⚠️ **Note:**
-Please verify the following paths in `eval_calvin.sh`:
-
-* `dataset_path`: Path to the **original Calvin dataset** (containing `validation/`)
-* `your_ckpt`: Checkpoint path (must match the one used by the policy server)
-
-⚠️ **Note:**
-Additionally, you need to modify the following paths in `eval_calvin.py`:
-
-* `dataset_path`: Path to Calvin dataset (default: `"/path/to/calvin/task_D_D"`)
-* `calvin_config_path`: Path to Calvin models configuration directory (default: `"/path/to/calvin/calvin_models/conf"`)
-* `eval_sequences_path`: Path to evaluation sequences JSON file (default: `"/path/to/calvin/eval_sequences.json"`)
-
-For convenience, we provide a reference evaluation sequence file at `examples/simBenchmarks/calvin/eval_files/eval_sequences.json`, which can be used directly.
-
-
-

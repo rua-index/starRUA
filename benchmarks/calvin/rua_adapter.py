@@ -1,11 +1,35 @@
 """CALVIN tabletop Franka Panda adapter for StarRUA VLM agents."""
 
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from starRUA.eval.robot.runner import RUABenchmarkAdapter
+
+
+def make_env(dataset_path: str):
+    """Initialize the CALVIN environment without the tactile sensor to avoid OpenGL conflicts."""
+    import hydra
+    from omegaconf import OmegaConf
+
+    cfg = OmegaConf.load(Path(dataset_path) / "validation" / ".hydra" / "merged_config.yaml")
+    if hasattr(cfg.env, "cameras") and "tactile" in cfg.env.cameras:
+        cfg.env.cameras = OmegaConf.create({k: v for k, v in cfg.env.cameras.items() if k != "tactile"})
+    return hydra.utils.instantiate(cfg.env, show_gui=False, use_vr=False, use_scene_info=True)
+
+
+def load_lang_task(conf_path: str):
+    """Load CALVIN validation annotations and task oracle."""
+    import hydra
+    from omegaconf import OmegaConf
+
+    conf_dir = Path(conf_path)
+    task_oracle = hydra.utils.instantiate(OmegaConf.load(conf_dir / "callbacks/rollout/tasks/new_playtable_tasks.yaml"))
+    val_annotations = OmegaConf.load(conf_dir / "annotations/new_playtable_validation.yaml")
+    return val_annotations, task_oracle
+
 
 CALVIN_SCHEMA = {
     "arm": ("x", "y", "z", "roll", "pitch", "yaw"),

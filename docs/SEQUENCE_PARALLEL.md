@@ -41,11 +41,11 @@ For a dataset built with the holdout recipe, `DATA_ROOT` is the directory contai
 
 ```bash
 export DATA_ROOT=./data/holdout
-GPUS=2 EPOCHS=1 bash starRUA/data/mix/launch_holdout.sh --check
-GPUS=2 EPOCHS=1 bash starRUA/data/mix/launch_holdout.sh
+GPUS=2 EPOCHS=1 bash starRUA/data/mixture/launch_holdout.sh --check
+GPUS=2 EPOCHS=1 bash starRUA/data/mixture/launch_holdout.sh
 ```
 
-The historical source adapters read downloaded dataset snapshots and their success manifests. `STARRUA_DATASETS` selects their source directory, `STARRUA_MIX_ROOT` selects the output directory and `MODEL_PATH` selects the local processor checkpoint. EmbodiedBench and YAM also use `LIBERO_LONG_BDDL` for the held-out task definitions. [Guava and CaPtain](../starRUA/data/mix/guava_captain.py) · [EmbodiedBench and YAM](../starRUA/data/mix/eb_yam.py) · [Prepare and freeze a mixed index](../starRUA/data/mix/prepare.py)
+The historical source adapters read downloaded dataset snapshots and their success manifests. `STARRUA_DATASETS` selects their source directory, `STARRUA_MIX_ROOT` selects the output directory and `MODEL_PATH` selects the local processor checkpoint. EmbodiedBench and YAM also use `LIBERO_LONG_BDDL` for the held-out task definitions. [Guava and CaPtain](../starRUA/data/mixture/guava_captain.py) · [EmbodiedBench and YAM](../starRUA/data/mixture/eb_yam.py) · [Prepare and freeze a mixed index](../starRUA/data/mixture/prepare.py)
 
 <a name="how-the-gpus-share-the-work"></a>
 

@@ -11,7 +11,7 @@ METAWORLD_SCHEMA = {
     "gripper": ("width",),
 }
 
-# Mirrors benchmarks/MetaWorld/eval_files/eval_metaworld.py
+# Standard MetaWorld MT50 task catalog (index, env_id, prompt, difficulty)
 MT50_TASKS = (
     (0, "nut-assembly-v3", "Pick up a nut and place it onto a peg", "hard"),
     (1, "basketball-v3", "Dunk the basketball into the basket", "medium"),

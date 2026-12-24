@@ -270,7 +270,7 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
   --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
 ```
 
-[VLM server launcher](scripts/serve_vlm.sh) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Multi-benchmark runner](starRUA/eval/robot/cli.py)
+[VLM server launcher](scripts/serve_vlm.sh) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Standalone benchmarks](benchmarks/README.md) · [starRoboEval 14-benchmark bridge](starRUA/eval/robot/starroboeval.py)
 
 </details>
 

@@ -236,14 +236,13 @@ def _run_simpler_env(args, adapter, predict) -> list[dict]:
     return records
 
 
-def _run_calvin(args, adapter, predict) -> list[dict]:
-    from benchmarks.calvin.eval_files.eval_calvin import load_lang_task, make_env
+def _run_calvin(args, adapter, adapter_mod, predict) -> list[dict]:
     from calvin_agent.evaluation.utils import get_env_state_for_initial_condition
 
     if not args.dataset_path or not args.calvin_conf_path or not args.eval_sequences_path:
         raise SystemExit("CALVIN requires --dataset-path, --calvin-conf-path, and --eval-sequences-path")
-    env = make_env(args.dataset_path)
-    val_annotations, task_oracle = load_lang_task(args.calvin_conf_path)
+    env = adapter_mod.make_env(args.dataset_path)
+    val_annotations, task_oracle = adapter_mod.load_lang_task(args.calvin_conf_path)
     sequences = json.loads(Path(args.eval_sequences_path).read_text(encoding="utf-8"))
     if args.max_tasks:
         sequences = sequences[: args.max_tasks]
@@ -367,7 +366,7 @@ def main():
         elif args.benchmark == "simpler_env":
             records = _run_simpler_env(args, adapter, predict)
         elif args.benchmark == "calvin":
-            records = _run_calvin(args, adapter, predict)
+            records = _run_calvin(args, adapter, adapter_mod, predict)
         elif args.benchmark == "robocasa365":
             records = _run_robocasa365(args, adapter, predict)
         else:

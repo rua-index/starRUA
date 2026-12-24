@@ -45,7 +45,7 @@ exclude = [
 [tool.setuptools.package-data]
 "starRUA.train" = ["train_sequence_parallel.sh"]
 "starRUA.train.verl" = ["install.sh", "*.patch", "LICENSE", "NOTICE"]
-"starRUA.data.mix" = ["launch_holdout.sh"]
+"starRUA.data.mixture" = ["launch_holdout.sh"]
 "starRUA.eval.robot" = ["eval_robot_tasks.sh"]
 
 [tool.black]

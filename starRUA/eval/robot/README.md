@@ -4,7 +4,7 @@ Robot task evaluation runs a closed loop. The model observes the simulator, gene
 
 ## Evaluate a StarRUA checkpoint on LIBERO
 
-The default `libero` command runs locally with the StarVLA LIBERO environment and a Hugging Face checkpoint. It restores the official initial state, waits ten simulation steps, and supplies the task, measured robot state and two oriented 512×512 camera frames (agent view, then wrist) to the example Qwen3.5 policy. The policy retains the previous turns and generates a JSON arm and gripper command. A controller converts that command into native seven-dimensional LIBERO actions, checks the environment for success, and returns the observed result for the next decision. [Evaluation loop](../../../benchmarks/LIBERO/rua/eval_libero.py) · [Dialogue and action parser](../../../benchmarks/LIBERO/rua/starrua_libero_policy.py) · [Motion controller](../../../benchmarks/LIBERO/rua/starrua_libero_control.py) · [Shared environment setup](../../../benchmarks/LIBERO/eval_files/libero_env.py)
+The default `libero` command runs locally with the StarVLA LIBERO environment and a Hugging Face checkpoint. It restores the official initial state, waits ten simulation steps, and supplies the task, measured robot state and two oriented 512×512 camera frames (agent view, then wrist) to the example Qwen3.5 policy. The policy retains the previous turns and generates a JSON arm and gripper command. A controller converts that command into native seven-dimensional LIBERO actions, checks the environment for success, and returns the observed result for the next decision. [Evaluation loop](../../../benchmarks/LIBERO/eval_libero.py) · [Dialogue and action parser](../../../benchmarks/LIBERO/starrua_libero_policy.py) · [Motion controller](../../../benchmarks/LIBERO/starrua_libero_control.py) · [Shared environment setup](../../../benchmarks/LIBERO/libero_env.py)
 
 Install the standard StarVLA LIBERO simulator and its rendering dependencies, and use a model environment with the Qwen3.5 Transformers, PyTorch and Accelerate versions from the [StarRUA training guide](../../../README.md). The policy runs in a local subprocess. If the simulator and model use different environments, set `LIBERO_PYTHON` to the simulator's Python executable and `POLICY_PYTHON` to the model's. The launcher uses `python` on your path by default. If you omit `POLICY_PYTHON`, the model uses the simulator’s interpreter. The native entry needs the exported model, upstream LIBERO assets and a working headless renderer. [LIBERO installation](../../../benchmarks/LIBERO/README.md)
 
@@ -26,7 +26,7 @@ Use a fresh results directory. `episodes.jsonl` records each completed trial, in
 
 ## LIBERO-Plus and LIBERO-Pro
 
-`libero_plus` and `libero_pro` use the native StarRUA evaluator by default. Each adapter loads its own tasks and initial states. They share the Qwen dialogue, JSON action parser, motion controller and success accounting with standard LIBERO. [Plus adapter](../../../benchmarks/LIBERO-plus/rua/libero_plus.py) · [Pro adapter](../../../benchmarks/LIBERO/rua/libero_pro.py) · [Episode selection](../../../benchmarks/LIBERO/rua/libero_episodes.py)
+`libero_plus` and `libero_pro` use the native StarRUA evaluator by default. Each adapter loads its own tasks and initial states. They share the Qwen dialogue, JSON action parser, motion controller and success accounting with standard LIBERO. [Plus adapter](../../../benchmarks/LIBERO-plus/libero_plus.py) · [Pro adapter](../../../benchmarks/LIBERO/libero_pro.py) · [Episode selection](../../../benchmarks/LIBERO/libero_episodes.py)
 
 For StarVLA policies that return numeric action chunks via the policy server, the repository also includes the [LIBERO-Plus benchmark driver](../../../benchmarks/LIBERO-plus/README.md).
 
@@ -72,11 +72,25 @@ RUN=./results/robocasa  bash starRUA/eval/robot/eval_robot_tasks.sh robocasa365 
 RUN=./results/dryrun bash starRUA/eval/robot/eval_robot_tasks.sh metaworld --dry-run-dummy --check-service
 ```
 
-[VLM server launcher](../../../scripts/serve_vlm.sh) · [Generic runner](runner.py) · [CLI dispatcher](cli.py)
+[VLM server launcher](../../../scripts/serve_vlm.sh) · [Generic runner](runner.py) · [CLI dispatcher](cli.py) · [starRoboEval bridge](starroboeval.py)
+
+## Connect to starRoboEval (14 isolated benchmark services)
+
+To evaluate a StarRUA VLM service across all 14 isolated simulation benchmarks maintained in [starVLA/starRoboEval](https://github.com/starVLA/starRoboEval) (including RoboTwin, RoboDojo, BEHAVIOR, SIMPLE, DOMINO, and VLN-CE), use [starroboeval.py](starroboeval.py):
+
+```bash
+export RSI_SIM_SERVER_TOKEN=<token>
+export VLM_BASE_URL=http://127.0.0.1:8000/v1
+export MODEL=Qwen3.5-9B
+
+bash starRUA/eval/robot/eval_robot_tasks.sh starroboeval \
+    --sim-server http://127.0.0.1:8765 --benchmark libero \
+    --seed 7 --episodes 5 --output-dir ./results/starroboeval --run-id starrua-libero
+```
 
 ## Replay an archived evaluation
 
-To reproduce a historical LIBERO score in its archived Ray environment, use the run's model, episode manifest and decoding settings. Pass `--backend pear` immediately after `libero`, `libero_plus` or `libero_pro` to select the historical rollout protocol. For RoboDojo and RoboLab this is the default protocol. The launcher reads `PEAR_ROOT`, `WORK_DIR`, `MODEL` and `RUN` from that environment and accepts `EPISODES` for an explicit manifest. [Launcher](eval_robot_tasks.sh) · [Archived 9B model profile](../../../benchmarks/LIBERO/rua/qwen35_9b.sh)
+To reproduce a historical LIBERO score in its archived Ray environment, use the run's model, episode manifest and decoding settings. Pass `--backend pear` immediately after `libero`, `libero_plus` or `libero_pro` to select the historical rollout protocol. For RoboDojo and RoboLab this is the default protocol. The launcher reads `PEAR_ROOT`, `WORK_DIR`, `MODEL` and `RUN` from that environment and accepts `EPISODES` for an explicit manifest. [Launcher](eval_robot_tasks.sh) · [Archived 9B model profile](../../../benchmarks/LIBERO/qwen35_9b.sh)
 
 ## Recorded LIBERO results
 
@@ -96,4 +110,4 @@ The step-480 Plus panel runs the same 40 tasks and initial states under two came
 
 The archived RoboCasa evaluation used a text policy from the StarVLA-RSI experiment source snapshot. It consumes three camera views and State16 and parses an Action12 response. The snapshot's `run.py` covers the fixed 16-scenario unseen panel. The 340 seen and 160 unseen panels use separate archived drivers. Reproducing those results requires the matching policy, simulator and episode panel from that run.
 
-StarVLA's shared RoboCasa365 client accepts a numeric action chunk and converts it to commands for the RoboCasa environment. [RoboCasa365 policy interface](../../../benchmarks/Robocasa_365/eval_files/model2robocasa365_interface.py)
+For closed-loop evaluation against an OpenAI-compatible VLM service, use the [RoboCasa365 RUA adapter](../../../benchmarks/Robocasa_365/rua_adapter.py).

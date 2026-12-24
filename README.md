@@ -9,7 +9,7 @@
   <a href="https://github.com/starVLA/starVLA"><img src="https://img.shields.io/badge/Spun%20out%20from-StarVLA-0D9488?style=for-the-badge" alt="StarVLA"></a>
 </p>
 
-StarRUA is a minimal, scalable supervised fine-tuning (SFT) codebase for multi-turn robot control (originally spun out from [StarVLA](https://github.com/starVLA/starVLA)). Given a task, current camera views and feedback from earlier actions, a vision-language model learns to explain its next move and generate a command the robot can execute.
+StarRUA trains open-source VLMs directly as multi-turn robot-use agents—scaling long-horizon trajectory SFT on `verl` and evaluating through OpenAI-compatible VLM serving (`vLLM` / `SGLang`) across standalone benchmarks and [starRoboEval](https://github.com/starVLA/starRoboEval).
 
 <a name="training-and-evaluation-workflow"></a>
 

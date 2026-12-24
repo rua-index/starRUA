@@ -1,4 +1,4 @@
-# SimplerEnv (StarRUA)
+# SimplerEnv
 
 Closed-loop StarRUA VLM evaluation on [SimplerEnv](https://github.com/simpler-env/SimplerEnv) (`widowx_bridge` and `google_robot`), implemented in [rua_adapter.py](rua_adapter.py).
 

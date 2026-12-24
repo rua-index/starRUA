@@ -1,4 +1,4 @@
-# LIBERO-Plus (StarRUA)
+# LIBERO-Plus
 
 Closed-loop StarRUA VLM evaluation on [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) across 7 perturbation categories (`background`, `robot`, `camera`, `language`, `noise`, `layout`, `light`).
 

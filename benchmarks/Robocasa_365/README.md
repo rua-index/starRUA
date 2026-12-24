@@ -1,4 +1,4 @@
-# RoboCasa365 (StarRUA)
+# RoboCasa365
 
 Closed-loop StarRUA VLM evaluation on [RoboCasa365](https://robocasa.ai/) (PandaOmron single-arm mobile manipulator), implemented in [rua_adapter.py](rua_adapter.py).
 

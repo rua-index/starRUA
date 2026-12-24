@@ -1,4 +1,4 @@
-# VLA-Arena (StarRUA)
+# VLA-Arena
 
 Closed-loop StarRUA VLM evaluation on [VLA-Arena](https://github.com/PKU-Alignment/VLA-Arena) across its 11 suites and 3 difficulty levels (`L0`–`L2`), implemented in [rua_adapter.py](rua_adapter.py).
 

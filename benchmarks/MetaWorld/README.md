@@ -1,4 +1,4 @@
-# MetaWorld MT50 (StarRUA)
+# MetaWorld MT50
 
 Closed-loop StarRUA VLM evaluation on [MetaWorld MT50](https://github.com/Farama-Foundation/Metaworld) (50 manipulation tasks across `easy`, `medium`, `hard`, `very_hard`), implemented in [rua_adapter.py](rua_adapter.py).
 

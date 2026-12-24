@@ -1,4 +1,4 @@
-# CALVIN (StarRUA)
+# CALVIN
 
 Closed-loop StarRUA VLM evaluation on [CALVIN](https://github.com/mees/calvin) long-horizon 1–5 task chains, implemented in [rua_adapter.py](rua_adapter.py).
 

@@ -1,4 +1,4 @@
-# LIBERO & LIBERO-Pro (StarRUA)
+# LIBERO & LIBERO-Pro
 
 Closed-loop StarRUA VLM evaluation on [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO) (`libero_goal`, `libero_spatial`, `libero_object`, `libero_10`, `libero_90`) and [LIBERO-Pro](https://github.com/Zxy-MLlab/LIBERO-PRO).
 

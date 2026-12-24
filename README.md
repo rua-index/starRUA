@@ -142,6 +142,8 @@ Base denotes the model before trajectory SFT. Numbered epochs show checkpoints t
 
 Start with trajectories from your robot and choose evaluation tasks that reflect what you want the policy to do. The commands below illustrate the workflow with LIBERO.
 
+> **Contribute rollout data to ShareRUA:** We welcome the community to open-source and contribute multi-turn robot rollout datasets (simulation or real-world) to [rua-index/shareRUA](https://github.com/rua-index/shareRUA) and the [ShareRUA Hugging Face hub](https://huggingface.co/shareRUA).
+
 <details>
 <summary><strong>1. Collect SFT data</strong></summary>
 
@@ -178,7 +180,7 @@ By default, all assistant replies and their end-of-message tokens are supervised
 
 <a name="train-from-a-larger-frozen-index"></a>
 
-For repeated runs, a frozen index can reference token IDs and supervision masks cached for the model's processor, along with the corresponding images. [Cached input and frozen indexes](docs/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index) · [Qwen4 data preparation](docs/QWEN4.md#data-and-schedule)
+For repeated runs, a frozen index can reference token IDs and supervision masks cached for the model's processor, along with the corresponding images. [Cached input and frozen indexes](docs/SEQUENCE_PARALLEL.md#reuse-a-frozen-holdout-index) · [Qwen4 data preparation](docs/QWEN4.md#data)
 
 > #### Rollout dataset sources
 

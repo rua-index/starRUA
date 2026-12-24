@@ -15,11 +15,7 @@ StarRUA trains open-source VLMs directly as multi-turn robot-use agents—scalin
 
 ## 1. From Toy Quick Start to RUA Scaling
 
-<p align="center">
-  <img src="assets/starrua-workflow.gif" alt="StarRUA Overview: Teach an open-source VLM to control a robot arm, toy LIBERO quick start in 5 GPU-hours, multi-axis evaluation &amp; 5-way zero-shot extrapolation, and RUA data scaling from 4.1K to 113.7K+ trajectories.">
-</p>
-
-Click any step below to inspect its standalone animation (the overview above auto-plays all four sequentially):
+Click any step below to view its animation:
 
 <details>
 <summary><strong>01 · Teach an Open VLM</strong> — closed-loop visual control with multi-turn trajectory SFT, without adding a custom action head</summary>

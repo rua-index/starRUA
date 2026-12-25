@@ -56,6 +56,8 @@ TP_SIZE=1 MAX_MODEL_LEN=65536 MAX_IMAGES=128 \
     bash scripts/serve_vlm.sh vllm ./checkpoints/final_model
 ```
 
+The launcher passes the server the chat template used in training, which keeps the reasoning of earlier turns. With another launcher, pass the output of `python -m starRUA.data.chat_template MODEL` as `--chat-template`. [Chat template](../../data/chat_template.py)
+
 Then run any benchmark adapter from its simulator environment against `VLM_BASE_URL` via [cli.py](cli.py) and [runner.py](runner.py). All 16 benchmarks keep their own adapters under [benchmarks/](../../../benchmarks/README.md) (`libero`, `libero_plus`, `libero_pro`, `vla_arena`, `metaworld`, `simpler_env`, `calvin`, `robocasa365`, `robocasa_tabletop`, `robotwin`, `domino`, `robodojo`, `behavior`, `simple`, `humano`, `evodexbench`, `vln_ce`).
 
 ```bash

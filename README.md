@@ -157,18 +157,20 @@ Write one JSON object per line. This shortened LIBERO record is expanded for rea
       {"type": "image", "image": "frames/agent-000.jpg"},
       {"type": "image", "image": "frames/wrist-000.jpg"}
     ]},
-    {"role": "assistant", "content": "<think>Move toward the bottle.</think>\n{\"arm\":{\"x\":0,\"y\":-15,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}"},
+    {"role": "assistant", "content": "<think>\nMove toward the bottle.\n</think>\n\n```json\n{\"arm\":{\"x\":0,\"y\":-15,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}\n```"},
     {"role": "user", "content": [
       {"type": "text", "text": "The arm reached its target. The bottle is still to the left."},
       {"type": "image", "image": "frames/agent-001.jpg"},
       {"type": "image", "image": "frames/wrist-001.jpg"}
     ]},
-    {"role": "assistant", "content": "{\"arm\":{\"x\":1,\"y\":-10,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}"}
+    {"role": "assistant", "content": "```json\n{\"arm\":{\"x\":1,\"y\":-10,\"z\":0,\"roll\":0,\"pitch\":0,\"yaw\":0},\"gripper\":{\"width\":0}}\n```"}
   ]
 }
 ```
 
 The dataset accepts `system`, `user` and `assistant` messages. Put images, robot state and execution feedback in the corresponding user turn. The processor reads images in message order. Relative image paths resolve against the JSONL file's directory, and absolute paths also work. For LIBERO, put the agent view before the wrist view and use the full arm and gripper command.
+
+End every assistant reply with exactly one fenced `json` block that contains the action. The evaluators reject any other ending as an invalid response and stop the trial. The system and user text above is shortened. For a policy you will evaluate on LIBERO, use the evaluator's own text: `build_system_prompt(instruction)` for the system message, and the robot state as JSON followed by `REMINDER` in each user turn. [Prompt and action protocol](starRUA/agent/protocol.py)
 
 By default, all assistant replies and their end-of-message tokens are supervised. Add `"supervise": [4]` at the record level to select only the final reply in this example. The indices are zero-based within `messages`. Earlier turns, including recorded reasoning, remain available as context. If a rollout exceeds the configured length, the loader reports its UID. [Dataset and collator](starRUA/data/agentic_rollout.py)
 
@@ -205,11 +207,15 @@ Use the task, observations and earlier turns as context. Apply the training loss
 
 > #### Train with verl and Qwen3.5-9B
 
-StarRUA uses `verl` (FSDP2 + Ulysses sequence parallelism) as its unified SFT backend. Install the backend once into your CUDA environment:
+StarRUA uses `verl` (FSDP2 + Ulysses sequence parallelism) as its unified SFT backend. Use Python 3.11 or later. [requirements.txt](requirements.txt) pins PyTorch 2.14.0, Transformers 5.22.2 and Accelerate 1.15.0. If your driver needs a different CUDA build of PyTorch 2.14.0, install that build first. Then install the backend once into the same environment:
 
 ```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 bash starRUA/train/verl/install.sh
 ```
+
+The Qwen3.5 recipe also uses FlashAttention and flash-linear-attention, which are built for your CUDA version. [Tested CUDA library versions](docs/SEQUENCE_PARALLEL.md#launch-a-training-job)
 
 From the repository root, set `MODEL_PATH`, `DATA_INDEX` (raw JSONL rollouts or cached tokens), and `RUN_DIR`:
 
@@ -266,7 +272,14 @@ MODEL="$run_dir/agentic_rollout_sft/final_model" RUN="$run_dir/libero-smoke" \
   --suite libero_goal --task-ids 0 --trial-ids 0 --max-turns 1 --sample --seed 7
 ```
 
-[VLM server launcher](scripts/serve_vlm.sh) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Standalone benchmarks](benchmarks/README.md) · [starRoboEval 14-benchmark bridge](starRUA/eval/robot/starroboeval.py)
+The stock Qwen3.5 chat template drops the reasoning of earlier turns, so a server that uses it shows the policy a different history than training did. `serve_vlm.sh` passes the training template to the server. To start a server another way, write that template to a file and pass it yourself:
+
+```bash
+python -m starRUA.data.chat_template /path/to/checkpoint > template.jinja
+vllm serve /path/to/checkpoint --chat-template template.jinja
+```
+
+[VLM server launcher](scripts/serve_vlm.sh) · [Chat template](starRUA/data/chat_template.py) · [OpenAI VLM service client](starRUA/agent/client.py) · [Prompt & action protocol](starRUA/agent/protocol.py) · [Standalone benchmarks](benchmarks/README.md) · [starRoboEval 14-benchmark bridge](starRUA/eval/robot/starroboeval.py)
 
 </details>
 

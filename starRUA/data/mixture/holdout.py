@@ -252,10 +252,9 @@ def index_media(media, legacy, scale, output, scale_archives):
 
 
 def full_reasoning_template(template):
-    boundary = "{%- if loop.index0 > ns.last_query_index %}"
-    if template.count(boundary) != 1:
-        raise ValueError("Unexpected reasoning branch in the 9B template")
-    return template.replace(boundary, "{%- if true %}", 1)
+    from starRUA.data.chat_template import keep_recorded_reasoning
+
+    return keep_recorded_reasoning(template)
 
 
 def initialize_full_reasoning(model, rows):

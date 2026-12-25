@@ -9,18 +9,14 @@ from PIL import Image
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader, Dataset
 
+from .chat_template import keep_recorded_reasoning
+
 
 def rollout_chat_template(tokenizer):
     """Keep recorded reasoning in the history for both SFT and closed-loop generation."""
-    template = tokenizer.get_chat_template()
     # The pinned Qwen3.5 template drops reasoning before the last user query
     # during serving. Teacher-forced training needs those recorded turns.
-    gate = "{%- if loop.index0 > ns.last_query_index %}"
-    if template.count(gate) == 1:
-        return template.replace(gate, "{%- if true %}", 1)
-    if "preserve_thinking" in template:
-        return template
-    raise ValueError("Unsupported Qwen3.5 chat template for preserving historical reasoning")
+    return keep_recorded_reasoning(tokenizer.get_chat_template())
 
 
 class AgenticRolloutDataset(Dataset):
